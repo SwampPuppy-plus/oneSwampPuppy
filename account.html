@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>账户管理 — 成都市医疗资源决策系统</title>
+  <link rel="shortcut icon" href="assets/img/icons/icon_profile.png">
+  <link href="assets/css/bootstrap.css" rel="stylesheet">
+  <link href="assets/css/font-awesome.min.css" rel="stylesheet">
+  <link href='https://fonts.font.im/css?family=Lato:300,400,700,300italic,400italic' rel='stylesheet'>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Lato','Microsoft YaHei',sans-serif;
+      background: #f0f2f5; color: #333; min-height: 100vh;
+    }
+
+    /* 顶部导航 */
+    #topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 56px;
+      background: #fff; border-bottom: 1px solid #e8e8e8;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 28px; box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .topbar-brand {
+      font-size: 18px; font-weight: 700; color: #1a73e8;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .topbar-nav { display: flex; align-items: center; gap: 10px; }
+    .topbar-link {
+      height: 34px; line-height: 34px; padding: 0 14px; font-size: 13px;
+      border-radius: 6px; border: 1px solid #d9d9d9;
+      background: #fff; color: #555; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 4px; transition: all 0.2s;
+    }
+    .topbar-link:hover { border-color: #1a73e8; color: #1a73e8; background: #f0f7ff; }
+    .topbar-link.primary {
+      background: #1a73e8; color: #fff; border-color: #1a73e8;
+    }
+    .topbar-link.primary:hover { background: #1557b0; }
+
+    /* 主体 — 单页滚动 */
+    #main { padding: 76px 0 40px; }
+
+    .section {
+      max-width: 860px; margin: 0 auto 24px; padding: 0 20px;
+    }
+    .section-anchor { display: block; position: relative; top: -76px; visibility: hidden; }
+
+    .card {
+      background: #fff; border: 1px solid #e8e8e8; border-radius: 12px;
+      padding: 28px 32px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .card-title {
+      font-size: 17px; font-weight: 600; color: #1a1a1a;
+      margin-bottom: 20px; padding-bottom: 12px;
+      border-bottom: 2px solid #f0f2f5;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-title .icon { font-size: 20px; }
+
+    .form-row { display: flex; gap: 16px; margin-bottom: 14px; }
+    .form-row .form-group { flex: 1; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block; color: #666; font-size: 12px; font-weight: 500; margin-bottom: 5px;
+    }
+    .form-group input, .form-group select {
+      width: 100%; padding: 9px 12px; background: #f8f9fa;
+      border: 1px solid #d9d9d9; border-radius: 6px;
+      color: #333; font-size: 13px; outline: none; transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus {
+      border-color: #1a73e8; background: #fff; box-shadow: 0 0 0 3px rgba(26,115,232,0.08);
+    }
+    .form-group input:disabled { background: #eee; color: #999; }
+
+    .btn {
+      padding: 9px 18px; border-radius: 6px; font-size: 13px; cursor: pointer; border: none;
+      font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-primary { background: #1a73e8; color: #fff; }
+    .btn-primary:hover { background: #1557b0; box-shadow: 0 2px 8px rgba(26,115,232,0.3); }
+    .btn-danger { background: #fff; color: #e53e3e; border: 1px solid #fecaca; }
+    .btn-danger:hover { background: #fef2f2; border-color: #e53e3e; }
+    .btn-outline { background: #fff; color: #555; border: 1px solid #d9d9d9; }
+    .btn-outline:hover { border-color: #1a73e8; color: #1a73e8; background: #f0f7ff; }
+    .btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 4px; }
+    .btn-row { display: flex; gap: 10px; margin-top: 4px; }
+
+    /* 数据表格 */
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-table th {
+      text-align: left; padding: 10px 12px; color: #888; font-weight: 500;
+      border-bottom: 2px solid #f0f2f5; font-size: 12px; background: #fafbfc;
+    }
+    .data-table td {
+      padding: 12px 12px; border-bottom: 1px solid #f0f2f5; color: #444;
+    }
+    .data-table tbody tr:hover { background: #f8f9ff; }
+    .data-table .name-col { font-weight: 600; color: #1a1a1a; }
+    .data-table .date-col { color: #888; font-size: 12px; }
+    .empty-hint {
+      text-align: center; padding: 36px 0; color: #bbb; font-size: 13px;
+    }
+
+    /* 徽标 */
+    .badge {
+      display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 11px;
+      background: #e6f7e9; color: #2e7d32; font-weight: 500;
+    }
+    .badge.gray { background: #f0f2f5; color: #888; }
+
+    /* 统计卡片行 */
+    .stat-row {
+      display: flex; gap: 16px; margin-bottom: 16px;
+    }
+    .stat-card {
+      flex: 1; background: #f8f9fa; border: 1px solid #e8e8e8; border-radius: 10px;
+      padding: 16px 20px; text-align: center;
+    }
+    .stat-card .num { font-size: 28px; font-weight: 700; color: #1a73e8; }
+    .stat-card .lbl { font-size: 12px; color: #888; margin-top: 4px; }
+
+    /* Toast */
+    .toast-msg {
+      position: fixed; top: 80px; left: 50%; transform: translateX(-50%); z-index: 200;
+      background: #333; color: #fff; padding: 10px 24px; border-radius: 8px;
+      font-size: 13px; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .toast-msg.show { opacity: 1; }
+
+    /* 快捷导航点 */
+    .quick-nav {
+      position: fixed; right: 24px; top: 50%; transform: translateY(-50%); z-index: 50;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .quick-nav a {
+      width: 10px; height: 10px; border-radius: 50%; background: #c8c8c8;
+      display: block; transition: all 0.2s;
+    }
+    .quick-nav a:hover, .quick-nav a.active { background: #1a73e8; transform: scale(1.3); }
+
+    @media (max-width: 768px) {
+      .form-row { flex-direction: column; gap: 0; }
+      .stat-row { flex-direction: column; }
+      .quick-nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- 顶部导航栏 -->
+<div id="topbar">
+  <span class="topbar-brand">🏥 成都市医疗资源决策系统</span>
+  <div class="topbar-nav">
+    <a href="map.html" class="topbar-link primary" id="btnBackToMap">← 返回地图</a>
+    <a href="index.html" class="topbar-link">📊 返回概览</a>
+  </div>
+</div>
+
+<!-- 主体内容 — 单页滚动 -->
+<div id="main">
+
+  <!-- 账户信息 -->
+  <div class="section" id="sec-profile">
+    <span class="section-anchor" id="anchor-profile"></span>
+    <div class="card">
+      <div class="card-title"><span class="icon">👤</span> 账户信息</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>用户名</label>
+          <input type="text" id="accName" value="管理员" placeholder="请输入用户名">
+        </div>
+        <div class="form-group">
+          <label>邮箱</label>
+          <input type="email" id="accEmail" value="admin@chengdu-medical.cn" placeholder="请输入邮箱">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>所属单位</label>
+          <input type="text" id="accOrg" value="成都市卫生健康委员会" placeholder="请输入单位">
+        </div>
+        <div class="form-group">
+          <label>手机号码</label>
+          <input type="tel" id="accPhone" value="" placeholder="请输入手机号码">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnSaveProfile">💾 保存信息</button>
+        <button class="btn btn-danger" id="btnLogout">🚪 退出登录</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 数据概览 -->
+  <div class="section" id="sec-overview">
+    <span class="section-anchor" id="anchor-overview"></span>
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> 数据概览</div>
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="num" id="statScenarios">0</div>
+          <div class="lbl">已保存场景</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="statHospitals">0</div>
+          <div class="lbl">场景中医院总数</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="statDrawings">0</div>
+          <div class="lbl">导出图案记录</div>
+        </div>
+        <div class="stat-card">
+          <div class="num" id="statStorage">0 KB</div>
+          <div class="lbl">本地存储占用</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 场景管理 -->
+  <div class="section" id="sec-scenarios">
+    <span class="section-anchor" id="anchor-scenarios"></span>
+    <div class="card">
+      <div class="card-title"><span class="icon">📋</span> 已保存的场景模拟</div>
+      <div id="scenarioTable"></div>
+    </div>
+  </div>
+
+  <!-- 导出的自定义图案 -->
+  <div class="section" id="sec-drawings">
+    <span class="section-anchor" id="anchor-drawings"></span>
+    <div class="card">
+      <div class="card-title"><span class="icon">🎨</span> 导出的自定义图案</div>
+      <div id="drawingTable"></div>
+    </div>
+  </div>
+
+  <!-- 导出与数据管理 -->
+  <div class="section" id="sec-export">
+    <span class="section-anchor" id="anchor-export"></span>
+    <div class="card">
+      <div class="card-title"><span class="icon">📤</span> 导出与数据管理</div>
+      <p style="font-size:13px;color:#888;margin-bottom:16px;">
+        管理系统导出的图层数据、CSV记录和场景备份。数据存储于浏览器本地。
+      </p>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="btnExportAllScenarios">📥 导出全部场景 JSON</button>
+        <button class="btn btn-outline" id="btnExportCSV">📄 导出场景汇总 CSV</button>
+        <button class="btn btn-danger" id="btnClearAllData">🗑️ 清除所有数据</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 右侧快捷导航 -->
+<div class="quick-nav" id="quickNav">
+  <a href="#anchor-profile" title="账户信息"></a>
+  <a href="#anchor-overview" title="数据概览"></a>
+  <a href="#anchor-scenarios" title="场景管理"></a>
+  <a href="#anchor-drawings" title="导出图案"></a>
+  <a href="#anchor-export" title="导出管理"></a>
+</div>
+
+<div class="toast-msg" id="toastMsg"></div>
+
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function showToast(msg) {
+    var el = $('toastMsg'); el.textContent = msg; el.className = 'toast-msg show';
+    clearTimeout(el._t); el._t = setTimeout(function () { el.className = 'toast-msg'; }, 2000);
+  }
+
+  // 登录状态
+  if (localStorage.getItem('cg_user_logged_in') !== '1') {
+    showToast('⚠️ 请先在核心功能平台登录');
+  }
+
+  // 加载账户信息
+  var profile = JSON.parse(localStorage.getItem('cg_user_profile') || '{}');
+  if (profile.name) $('accName').value = profile.name;
+  if (profile.email) $('accEmail').value = profile.email;
+  if (profile.org) $('accOrg').value = profile.org;
+  if (profile.phone) $('accPhone').value = profile.phone;
+
+  $('btnSaveProfile').addEventListener('click', function () {
+    var p = {
+      name: $('accName').value, email: $('accEmail').value,
+      org: $('accOrg').value, phone: $('accPhone').value
+    };
+    localStorage.setItem('cg_user_profile', JSON.stringify(p));
+    showToast('✅ 账户信息已保存');
+  });
+
+  $('btnLogout').addEventListener('click', function () {
+    localStorage.removeItem('cg_user_logged_in');
+    showToast('已退出登录');
+    setTimeout(function () { window.location.href = 'map.html'; }, 800);
+  });
+
+  // 渲染场景 + 更新概览
+  var allScenarios = [];
+  function loadScenarios() {
+    allScenarios = JSON.parse(localStorage.getItem('cg_scenarios_v2') || '[]');
+  }
+
+  function updateOverview() {
+    var totalHospitals = 0;
+    allScenarios.forEach(function (sc) {
+      totalHospitals += sc.hospitals ? sc.hospitals.length : 0;
+    });
+    var allDrawings = JSON.parse(localStorage.getItem('cg_exported_drawings') || '[]');
+    $('statScenarios').textContent = allScenarios.length;
+    $('statHospitals').textContent = totalHospitals;
+    $('statDrawings').textContent = allDrawings.length;
+    var bytes = new Blob([JSON.stringify(allScenarios), JSON.stringify(allDrawings)]).size;
+    $('statStorage').textContent = bytes < 1024 ? '<1 KB' : (bytes / 1024).toFixed(1) + ' KB';
+  }
+
+  function renderDrawings() {
+    var allDrawings = JSON.parse(localStorage.getItem('cg_exported_drawings') || '[]');
+    var el = $('drawingTable');
+    if (allDrawings.length === 0) {
+      el.innerHTML = '<div class="empty-hint">暂无导出的自定义图案<br><span style="font-size:12px;">在核心功能平台中使用顶部工具栏绘制并导出即可在此查看</span></div>';
+      return;
+    }
+    var html = '<table class="data-table"><thead><tr><th>文件名</th><th>导出日期</th><th>要素数</th><th>操作</th></tr></thead><tbody>';
+    allDrawings.forEach(function (d, i) {
+      var dateStr = d.date ? new Date(d.date).toLocaleDateString('zh-CN') : '-';
+      html += '<tr><td class="name-col">' + d.name + '</td><td class="date-col">' + dateStr + '</td><td><span class="badge">' + (d.featureCount || 0) + ' 个</span></td><td><button class="btn btn-outline btn-sm" data-idx="' + i + '">📥 重新下载</button> <button class="btn btn-danger btn-sm" data-del="' + i + '">删除</button></td></tr>';
+    });
+    html += '</tbody></table>';
+    el.innerHTML = html;
+    el.querySelectorAll('.btn-outline').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = parseInt(this.getAttribute('data-idx'));
+        var d = allDrawings[idx];
+        var blob = new Blob([JSON.stringify(d.geojson, null, 2)], { type: 'application/json;charset=utf-8;' });
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        a.download = (d.name || '图案') + '.geojson'; a.click();
+        showToast('📥 已重新下载');
+      });
+    });
+    el.querySelectorAll('.btn-danger').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = parseInt(this.getAttribute('data-del'));
+        allDrawings.splice(idx, 1);
+        localStorage.setItem('cg_exported_drawings', JSON.stringify(allDrawings));
+        renderDrawings();
+        updateOverview();
+        showToast('🗑️ 记录已删除');
+      });
+    });
+  }
+
+  function renderScenarios() {
+    loadScenarios();
+    updateOverview();
+    var el = $('scenarioTable');
+    if (allScenarios.length === 0) {
+      el.innerHTML = '<div class="empty-hint">暂无保存的场景<br><span style="font-size:12px;">在核心功能平台中使用场景模拟并保存即可在此管理</span></div>';
+      return;
+    }
+    var html = '<table class="data-table"><thead><tr><th>场景名称</th><th>保存日期</th><th>医院数</th><th>操作</th></tr></thead><tbody>';
+    allScenarios.forEach(function (sc, i) {
+      var dateStr = sc.date ? new Date(sc.date).toLocaleDateString('zh-CN') : '-';
+      var count = sc.hospitals ? sc.hospitals.length : 0;
+      html += '<tr><td class="name-col">' + sc.name + '</td><td class="date-col">' + dateStr + '</td><td><span class="badge">' + count + ' 所</span></td><td><button class="btn btn-danger btn-sm" data-idx="' + i + '">删除</button></td></tr>';
+    });
+    html += '</tbody></table>';
+    el.innerHTML = html;
+    el.querySelectorAll('.btn-danger').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = parseInt(this.getAttribute('data-idx'));
+        allScenarios.splice(idx, 1);
+        localStorage.setItem('cg_scenarios_v2', JSON.stringify(allScenarios));
+        renderScenarios();
+        showToast('🗑️ 场景已删除');
+      });
+    });
+  }
+
+  // 导出
+  $('btnExportAllScenarios').addEventListener('click', function () {
+    if (allScenarios.length === 0) { showToast('⚠️ 没有可导出的数据'); return; }
+    var blob = new Blob([JSON.stringify(allScenarios, null, 2)], { type: 'application/json;charset=utf-8;' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = '场景数据备份_' + new Date().toISOString().slice(0,10) + '.json';
+    a.click();
+    showToast('📥 场景JSON已下载');
+  });
+
+  $('btnExportCSV').addEventListener('click', function () {
+    if (allScenarios.length === 0) { showToast('⚠️ 没有可导出的数据'); return; }
+    var csv = '场景名称,日期,医院数,医院列表\n';
+    allScenarios.forEach(function (sc) {
+      var names = sc.hospitals ? sc.hospitals.map(function(h){return h.name||'';}).join(';') : '';
+      csv += '"' + sc.name + '","' + (sc.date||'') + '",' + (sc.hospitals?sc.hospitals.length:0) + ',"' + names + '"\n';
+    });
+    var blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = '场景汇总_' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click();
+    showToast('📄 CSV汇总已下载');
+  });
+
+  $('btnClearAllData').addEventListener('click', function () {
+    if (!confirm('确定要清除所有保存的场景数据吗？此操作不可恢复。')) return;
+    localStorage.removeItem('cg_scenarios_v2');
+    renderScenarios();
+    showToast('🗑️ 所有场景数据已清除');
+  });
+
+  // 快捷导航高亮
+  var navLinks = document.querySelectorAll('.quick-nav a');
+  var sections = ['profile', 'overview', 'scenarios', 'drawings', 'export'];
+  window.addEventListener('scroll', function () {
+    var scrollY = window.scrollY + 120;
+    var activeIdx = 0;
+    sections.forEach(function (id, i) {
+      var el = document.getElementById('sec-' + id);
+      if (el && el.offsetTop <= scrollY) activeIdx = i;
+    });
+    navLinks.forEach(function (a, i) {
+      a.classList.toggle('active', i === activeIdx);
+    });
+  });
+
+  // 返回地图：在新标签页中打开则关闭当前标签，否则跳转
+  $('btnBackToMap').addEventListener('click', function (e) {
+    e.preventDefault();
+    if (window.opener || (document.referrer && document.referrer.indexOf('map.html') !== -1)) {
+      window.close();
+    }
+    // 如果关闭失败（直接打开的账户页），跳转到 map.html
+    setTimeout(function () { window.location.href = 'map.html'; }, 300);
+  });
+
+  // 初始化
+  renderScenarios();
+  renderDrawings();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>成都市医疗资源决策系统</title>
+  <link rel="shortcut icon" href="assets/img/icons/icon_profile.png">
+
+  <!-- Bootstrap 3 + Font Awesome -->
+  <link href="assets/css/bootstrap.css" rel="stylesheet">
+  <link href="assets/css/font-awesome.min.css" rel="stylesheet">
+  <link href="assets/css/main.css" rel="stylesheet">
+
+  <!-- Cesium CSS -->
+  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.137/Build/Cesium/Widgets/widgets.css">
+
+  <!-- Google Fonts (国内备选) -->
+  <link href='https://fonts.font.im/css?family=Lato:300,400,700,300italic,400italic' rel='stylesheet'>
+  <link href='https://fonts.font.im/css?family=Raleway:400,300,700' rel='stylesheet'>
+
+  <!-- Cesium JS -->
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.137/Build/Cesium/Cesium.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- jQuery + Bootstrap JS -->
+  <script src="assets/js/jquery.min.js"></script>
+  <script src="assets/js/bootstrap.js"></script>
+  <script src="assets/js/smoothscroll.js"></script>
+
+  <style>
+    /* ========== 全局调整 ========== */
+    body { font-family: 'Lato', 'Microsoft YaHei', sans-serif; background: #f5f5f5; }
+    .clear { clear: both; }
+
+    /* ========== 顶部导航栏 ========== */
+    #section-topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1030;
+      background: rgba(26, 26, 46, 0.95); backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      height: 52px; line-height: 52px;
+    }
+    #topbar-inner .container { max-width: 1400px; }
+    .nav-toolbar { display: flex; align-items: center; justify-content: space-between; height: 52px; }
+    .nav-brand {
+      font-size: 20px; font-weight: 700; color: #fff; white-space: nowrap;
+      background: linear-gradient(90deg, #93c5fd, #60a5fa, #3b82f6);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .nav-time {
+      font-size: 12px; color: rgba(255,255,255,0.7);
+      background: rgba(255,255,255,0.08); padding: 4px 14px; border-radius: 6px;
+      font-family: 'Consolas','Monaco',monospace; letter-spacing: 0.5px;
+    }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .nav-btn {
+      height: 32px; line-height: 32px; padding: 0 12px; font-size: 12px;
+      border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.9);
+      cursor: pointer; transition: all 0.2s; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px; text-decoration: none;
+    }
+    .nav-btn:hover {
+      background: rgba(59,130,246,0.25); border-color: rgba(59,130,246,0.5);
+      transform: translateY(-1px); color: #fff;
+    }
+    .nav-btn-lg { height: 38px; line-height: 38px; padding: 0 22px; font-size: 14px; }
+    .nav-btn.login-btn { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; border: none; font-weight: 500; }
+    .nav-btn.login-btn:hover { box-shadow: 0 4px 12px rgba(59,130,246,0.35); }
+    .nav-btn.my-btn { background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.3); color: #10b981; }
+
+    /* ========== 头部区域 ========== */
+    #headerwrap {
+      background: linear-gradient(135deg, #0a1628 0%, #1a2a4a 30%, #0d2137 60%, #153e5e 100%);
+      background-size: cover; min-height: 480px; margin-top: 52px;
+      position: relative; text-align: center;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #headerwrap::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background:
+        radial-gradient(ellipse at 20% 50%, rgba(59,130,246,0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 50%, rgba(6,182,212,0.1) 0%, transparent 50%),
+        radial-gradient(circle at 50% 80%, rgba(16,185,129,0.08) 0%, transparent 40%);
+    }
+    /* 模拟等高线/地图网格纹理 */
+    #headerwrap::after {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background-image:
+        repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(255,255,255,0.02) 3px, rgba(255,255,255,0.02) 4px),
+        repeating-linear-gradient(90deg, transparent, transparent 3px, rgba(255,255,255,0.02) 3px, rgba(255,255,255,0.02) 4px),
+        radial-gradient(circle 800px at 30% 40%, rgba(59,130,246,0.06) 0%, transparent 100%);
+      pointer-events: none;
+    }
+    #headerwrap .container { position: relative; z-index: 1; }
+    #headerwrap h1 {
+      font-family: 'Raleway','Microsoft YaHei',sans-serif; font-size: 52px;
+      font-weight: 700; color: #fff; letter-spacing: 3px; margin-bottom: 16px;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+    }
+    #headerwrap h3 {
+      font-size: 18px; color: rgba(255,255,255,0.75); font-weight: 300; letter-spacing: 1px;
+    }
+    #headerwrap .header-stats { margin-top: 30px; display: flex; justify-content: center; gap: 40px; }
+    #headerwrap .header-stat { text-align: center; color: #fff; }
+    #headerwrap .header-stat .stat-num { font-size: 36px; font-weight: 700; color: #3b82f6; }
+    #headerwrap .header-stat .stat-label { font-size: 13px; color: rgba(255,255,255,0.6); margin-top: 4px; }
+
+    /* ========== About 区域 ========== */
+    #intro { background: #2f2f2f; padding: 36px 0; }
+    #intro h5 { color: #3b82f6; font-weight: 700; letter-spacing: 2px; }
+    /* 轮播容器 */
+    .carousel-outer { position: relative; overflow: hidden; }
+    .carousel-track {
+      display: flex; transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+    }
+    .carousel-slide { min-width: 100%; box-sizing: border-box; }
+    #intro .about-card {
+      background: rgba(255,255,255,0.05); border-left: 3px solid #3b82f6;
+      border-radius: 0 8px 8px 0; padding: 20px 28px; height: 100%;
+    }
+    #intro .about-card h4 { color: #93c5fd; font-size: 16px; margin: 0 0 10px 0; font-weight: 600; }
+    #intro .about-card p { color: rgba(255,255,255,0.7); margin: 0; font-size: 13px; line-height: 1.8; }
+    /* 轮播指示器 */
+    .carousel-dots { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
+    .carousel-dots .dot {
+      width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.25);
+      cursor: pointer; transition: all 0.3s;
+    }
+    .carousel-dots .dot.active { background: #3b82f6; box-shadow: 0 0 8px rgba(59,130,246,0.5); }
+    /* 轮播箭头 */
+    .carousel-arrow {
+      position: absolute; top: 50%; transform: translateY(-50%); z-index: 5;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; font-size: 16px; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; transition: all 0.2s;
+    }
+    .carousel-arrow:hover { background: rgba(59,130,246,0.3); border-color: #3b82f6; }
+    .carousel-arrow.prev { left: -18px; }
+    .carousel-arrow.next { right: -18px; }
+    @media (max-width: 992px) {
+      .carousel-arrow.prev { left: 0; }
+      .carousel-arrow.next { right: 0; }
+    }
+
+    /* ========== 主地图区域 ========== */
+    #main-area { background: #f5f5f5; padding: 30px 0 50px; }
+    #main-area .section-title {
+      text-align: center; margin-bottom: 30px;
+    }
+    #main-area .section-title h2 {
+      font-family: 'Raleway','Microsoft YaHei',sans-serif; font-size: 28px;
+      font-weight: 700; color: #333; letter-spacing: 1px;
+    }
+    #main-area .section-title .title-line {
+      width: 60px; height: 3px; background: #3b82f6; margin: 10px auto 0;
+    }
+    .btn-enter-core {
+      display: inline-block; margin-top: 18px; padding: 12px 32px;
+      font-size: 15px; font-weight: 600; color: #fff; text-decoration: none;
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      border-radius: 8px; box-shadow: 0 4px 16px rgba(59,130,246,0.35);
+      transition: all 0.3s; letter-spacing: 0.5px;
+    }
+    .btn-enter-core:hover {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      box-shadow: 0 6px 24px rgba(59,130,246,0.5);
+      transform: translateY(-2px); color: #fff; text-decoration: none;
+    }
+    .btn-arrow { display: inline-block; transition: transform 0.3s; }
+    .btn-enter-core:hover .btn-arrow { transform: translateX(4px); }
+
+    /* 地图容器 */
+    .map-wrapper { position: relative; width: 100%; height: 650px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    #cesium-container { width: 100%; height: 100%; }
+
+    /* ========== 右侧面板 (白底黑字) ========== */
+    .right-panel {
+      position: absolute; top: 50%; left: 12px; z-index: 10; width: 245px;
+      background: #fff; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+      overflow: hidden; transform: translateY(-50%);
+    }
+    .right-panel .panel-section {
+      padding: 12px 16px; border-bottom: 1px solid #eee; flex-shrink: 0;
+    }
+    .right-panel .panel-section:last-child { border-bottom: none; }
+    .right-panel .section-title-text { font-size: 13px; font-weight: 700; color: #333; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; letter-spacing: 0.5px; }
+    .right-panel .section-title-text .title-icon { opacity: 0.5; }
+    /* 右侧大按钮 */
+    .right-panel .big-menu-item {
+      font-size: 13px; color: #444; padding: 10px 12px; margin-bottom: 4px;
+      border-radius: 7px; cursor: pointer; transition: all 0.25s;
+      display: flex; align-items: center; gap: 10px; background: #f8f9fa;
+      border: 1px solid transparent;
+    }
+    .right-panel .big-menu-item:hover {
+      background: #e8f0fe; color: #1a73e8;
+      border-color: rgba(59,130,246,0.25); transform: translateX(3px);
+    }
+    .right-panel .big-menu-item .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .right-panel .big-menu-item .dot.blue { background: #3b82f6; }
+    .right-panel .big-menu-item .dot.red { background: #ef4444; }
+    .right-panel .big-menu-item .dot.green { background: #10b981; }
+    .right-panel .big-menu-item .dot.orange { background: #f59e0b; }
+    /* 统计图 */
+    .chart-box-left { height: 155px; margin-bottom: 8px; }
+    .stat-summary { font-size: 12px; color: #777; text-align: center; line-height: 1.6; }
+    /* 右侧统计面板 */
+    .stats-panel-right {
+      position: absolute; top: 50%; right: 12px; z-index: 10; width: 230px;
+      background: #fff; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+      overflow: hidden; padding: 14px 16px; transform: translateY(-50%);
+    }
+    .stats-panel-right .section-title-text { font-size: 13px; font-weight: 700; color: #333; margin-bottom: 10px; }
+    .stats-panel-right .chart-box-right { height: 240px; margin-bottom: 8px; }
+
+    /* ========== 测量提示浮层 ========== */
+    .measure-toast {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 50;
+      background: rgba(26,26,46,0.9); color: #fff; padding: 12px 24px; border-radius: 8px;
+      font-size: 14px; pointer-events: none; display: none;
+    }
+    .measure-toast.show { display: block; animation: toast-fade 3s ease-out forwards; }
+    @keyframes toast-fade {
+      0% { opacity: 0; transform: translate(-50%, -50%) translateY(10px); }
+      10% { opacity: 1; transform: translate(-50%, -50%) translateY(0); }
+      80% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* ========== Footer ========== */
+    #footer { background: #2f2f2f; padding: 40px 0; text-align: center; color: rgba(255,255,255,0.5); font-size: 13px; }
+    #footer a { color: #3b82f6; }
+
+    /* ========== 地图内叠加面板 ========== */
+    .overview-panel {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10;
+      background: rgba(15,20,35,0.82); backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
+      padding: 10px 48px; color: #fff; white-space: nowrap;
+      display: flex; align-items: center; justify-content: center; gap: 28px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+    .ov-title { font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.65); letter-spacing: 1px; white-space: nowrap; }
+    .ov-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .ov-label { font-size: 11px; color: rgba(255,255,255,0.45); }
+    .ov-val { font-size: 13px; font-weight: 600; color: #60a5fa; }
+    .ov-sep { width: 1px; height: 16px; background: rgba(255,255,255,0.12); flex-shrink: 0; }
+
+    .legend-panel {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 10;
+      background: rgba(15,20,35,0.82); backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
+      padding: 10px 48px; color: #fff; white-space: nowrap;
+      display: flex; align-items: center; justify-content: center; gap: 28px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+    .lg-title { font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.65); letter-spacing: 1px; white-space: nowrap; }
+    .lg-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: rgba(255,255,255,0.55); white-space: nowrap; }
+    .lg-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 5px currentColor; }
+
+    @media (max-width: 992px) {
+      .overview-panel, .legend-panel { position: static; transform: none; margin: 6px auto; }
+    }
+
+    /* ========== 响应式 ========== */
+    @media (max-width: 992px) {
+      .right-panel { position: static; width: 100%; margin: 8px 0; max-height: 350px; }
+      .map-wrapper { height: 400px; }
+      .nav-brand { font-size: 16px; }
+      #headerwrap h1 { font-size: 32px; }
+    }
+
+    /* ========== 登录模态框 ========== */
+    .login-modal-overlay {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999;
+    }
+    .login-modal-overlay.show { display: block; }
+    .login-modal-bg {
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(135deg, #0f1c30 0%, #1a3650 40%, #1e4d6e 70%, #1a3650 100%);
+      overflow: hidden;
+    }
+    .login-particles { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; }
+    .login-particle {
+      position: absolute; bottom: -10px; background: rgba(255,255,255,0.3);
+      border-radius: 50%; animation: login-float linear infinite;
+    }
+    @keyframes login-float {
+      0% { transform: translateY(0) scale(1); opacity: 0; }
+      10% { opacity: 0.5; }
+      90% { opacity: 0.1; }
+      100% { transform: translateY(-100vh) scale(0.5); opacity: 0; }
+    }
+    .login-modal-card {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1;
+      width: 400px; max-width: 90vw;
+      background: rgba(255,255,255,0.06); backdrop-filter: blur(24px);
+      border-radius: 20px; padding: 40px 32px;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.3);
+      animation: login-card-in 0.5s ease-out;
+    }
+    @keyframes login-card-in {
+      from { opacity: 0; transform: translate(-50%, -50%) translateY(30px) scale(0.95); }
+      to { opacity: 1; transform: translate(-50%, -50%) translateY(0) scale(1); }
+    }
+    .login-modal-header { text-align: center; margin-bottom: 28px; }
+    .login-modal-tabs {
+      display: flex; border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 20px;
+    }
+    .login-modal-tab {
+      flex: 1; text-align: center; padding: 10px 0; cursor: pointer;
+      color: rgba(255,255,255,0.4); font-size: 14px; font-weight: 500;
+      border-bottom: 2px solid transparent; transition: all 0.3s;
+    }
+    .login-modal-tab.active {
+      color: #3b82f6; border-bottom-color: #3b82f6;
+    }
+    .login-modal-tab:hover { color: rgba(255,255,255,0.7); }
+    .login-logo {
+      width: 52px; height: 52px; margin: 0 auto 14px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      border-radius: 14px; display: flex; align-items: center;
+      justify-content: center; color: #fff;
+    }
+    .login-logo svg { width: 28px; height: 28px; }
+    .login-modal-header h2 { color: #fff; font-size: 20px; font-weight: 600; margin: 0 0 4px; letter-spacing: 2px; }
+    .login-modal-header p { color: rgba(255,255,255,0.5); font-size: 12px; margin: 0; letter-spacing: 1px; }
+    .login-field { margin-bottom: 18px; }
+    .login-field label {
+      display: block; color: rgba(255,255,255,0.85); font-size: 13px; margin-bottom: 6px;
+    }
+    .login-field input {
+      width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
+      color: #fff; font-size: 14px; outline: none; transition: border-color 0.2s;
+      box-sizing: border-box;
+    }
+    .login-field input:focus { border-color: #3b82f6; }
+    .login-field input::placeholder { color: rgba(255,255,255,0.3); }
+    .login-submit-btn {
+      width: 100%; height: 46px; margin-top: 8px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      border: none; border-radius: 10px; color: #fff; font-size: 16px;
+      font-weight: 500; letter-spacing: 4px; cursor: pointer; transition: all 0.3s;
+    }
+    .login-submit-btn:hover { box-shadow: 0 8px 24px rgba(59,130,246,0.35); transform: translateY(-1px); }
+    .login-close-btn {
+      width: 100%; margin-top: 10px; padding: 10px; background: transparent;
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
+      color: rgba(255,255,255,0.5); font-size: 13px; cursor: pointer; transition: all 0.2s;
+    }
+    .login-close-btn:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+
+    /* ========== 医院浮动信息面板 ========== */
+    .floating-info-panel {
+      position: absolute;
+      min-width: 220px;
+      max-width: 300px;
+      background: rgba(20, 20, 30, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: #ffffff;
+      font-size: 13px;
+      z-index: 200;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      pointer-events: auto;
+      transition: left 0.05s linear, top 0.05s linear;
+      white-space: normal;
+      word-break: break-word;
+    }
+    .fp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+      font-size: 15px;
+      font-weight: bold;
+    }
+    .fp-name {
+      display: inline-block;
+      max-width: 180px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #ffffff;
+    }
+    .fp-close {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+    .fp-close:hover { color: #ff9500; }
+    .fp-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .fp-table tr td {
+      padding: 4px 2px;
+      vertical-align: top;
+      color: #ffffff;
+    }
+    .fp-table tr td:first-child {
+      width: 35%;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.8);
+    }
+    .fp-table tr td:last-child {
+      color: #ffffff;
+    }
+  </style>
+</head>
+
+<body data-spy="scroll" data-offset="52" data-target="#section-topbar">
+
+<!-- ==================== 顶部导航栏 ==================== -->
+<div id="section-topbar">
+  <div id="topbar-inner">
+    <div class="container">
+      <div class="nav-toolbar">
+        <span class="nav-brand">🏥 成都市医疗资源决策系统</span>
+        <div class="nav-actions">
+          <span class="nav-time" id="navTime">--</span>
+          <button class="nav-btn nav-btn-lg login-btn" id="btnLogin">注册 / 登录</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 头部横幅 ==================== -->
+<div id="headerwrap">
+  <div class="container">
+    <div class="row centered">
+      <div class="col-lg-12">
+        <h1>成都市医疗资源决策系统</h1>
+        <h3>基于GIS的医疗资源空间分析与决策支持平台</h3>
+        <div class="header-stats">
+          <div class="header-stat"><div class="stat-num" id="statHospitals">--</div><div class="stat-label">医疗机构</div></div>
+          <div class="header-stat"><div class="stat-num" id="statDistricts">23</div><div class="stat-label">覆盖区县</div></div>
+          <div class="header-stat"><div class="stat-num" id="statPopulation">2140</div><div class="stat-label">服务人口(万)</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== About 区域 ==================== -->
+<div id="intro">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-2 col-lg-offset-1">
+        <h5>系统概述</h5>
+      </div>
+      <div class="col-lg-8">
+        <div class="carousel-outer" id="aboutCarousel">
+          <!-- 箭头 -->
+          <button class="carousel-arrow prev" id="carouselPrev">◀</button>
+          <button class="carousel-arrow next" id="carouselNext">▶</button>
+          <!-- 幻灯片轨道 -->
+          <div class="carousel-track" id="carouselTrack">
+            <div class="carousel-slide">
+              <div class="about-card">
+                <h4>📊 成都市医疗资源现状</h4>
+                <p>成都市作为西部地区重要的中心城市，拥有超过2000万常住人口，医疗服务需求巨大。本系统整合了全市综合医院、专科医院、社区医院、中医医院、口腔医院、妇产医院及各类诊所的完整数据，通过GIS地理信息系统直观展示医疗资源的空间分布格局，为卫生资源配置提供数据支撑和决策依据。</p>
+              </div>
+            </div>
+            <div class="carousel-slide">
+              <div class="about-card">
+                <h4>🗺️ 可达性分析</h4>
+                <p>采用改进的两步移动搜索法（2SFCA），结合人口分布、交通路网和医院服务能力，精确计算成都市各区县居民获取医疗服务的空间可达性指数。通过热力图直观展示医疗资源富集区和匮乏区，识别医疗资源空间分布不均的具体区域，为新增医疗机构选址提供量化依据。</p>
+              </div>
+            </div>
+            <div class="carousel-slide">
+              <div class="about-card">
+                <h4>🎯 覆盖分析与缺口识别</h4>
+                <p>基于医院服务半径（综合医院2000m、专科医院1500m、社区医院1000m等），构建医疗机构服务覆盖范围模型。通过叠加人口密度数据，识别医疗服务覆盖盲区和缺口区域，量化各区域未满足的医疗服务需求。支持新增医院场景模拟，预测新增医疗机构的服务覆盖增量。</p>
+              </div>
+            </div>
+            <div class="carousel-slide">
+              <div class="about-card">
+                <h4>📈 差异分析与公平性评估</h4>
+                <p>运用基尼系数、泰尔指数等经济学公平性度量指标，评估成都市医疗资源在各区县间的分配公平性。泰尔指数分解分析揭示组间差异（中心城区vs远郊区县）和组内差异的具体贡献率，为卫生政策制定提供科学依据。同时支持应急中断模拟，评估医院停运对区域医疗服务的影响。</p>
+              </div>
+            </div>
+            <div class="carousel-slide">
+              <div class="about-card">
+                <h4>🛠️ 空间测量与交互工具</h4>
+                <p>提供GIS空间测量工具，支持距离测量（多点折线距离累计）和面积测量（多边形区域面积计算）。集成自定义图案绘制功能（点标记、多边形、圆形标注），支持图层导出。系统集成底图切换（标准地图、卫星影像、暗色地图、街道地图），满足不同应用场景需求。</p>
+              </div>
+            </div>
+          </div>
+          <!-- 指示点 -->
+          <div class="carousel-dots" id="carouselDots">
+            <span class="dot active" data-index="0"></span>
+            <span class="dot" data-index="1"></span>
+            <span class="dot" data-index="2"></span>
+            <span class="dot" data-index="3"></span>
+            <span class="dot" data-index="4"></span>
+          </div>
+        </div>
+      </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 主地图区域 ==================== -->
+<div id="main-area">
+  <div class="container" style="max-width:1400px;">
+    <div class="section-title">
+      <h2>医疗资源空间分析平台</h2>
+      <div class="title-line"></div>
+      <a href="map.html" class="btn-enter-core">
+        🔧 进入核心功能平台 <span class="btn-arrow">→</span>
+      </a>
+    </div>
+    <div class="map-wrapper" id="mapWrapper">
+
+      <!-- Cesium 地图容器（概览模式） -->
+      <div id="cesium-container"></div>
+
+      <!-- 顶部数据概览条 -->
+      <div class="overview-panel" id="overviewPanel">
+        <span class="ov-title">📊 成都市医疗资源概览</span>
+        <span class="ov-sep"></span>
+        <span class="ov-item"><span class="ov-label">医疗机构</span><span class="ov-val" id="ovHospitals">--</span></span>
+        <span class="ov-sep"></span>
+        <span class="ov-item"><span class="ov-label">总床位数</span><span class="ov-val" id="ovBeds">--</span></span>
+        <span class="ov-sep"></span>
+        <span class="ov-item"><span class="ov-label">覆盖区县</span><span class="ov-val">23 个</span></span>
+        <span class="ov-sep"></span>
+        <span class="ov-item"><span class="ov-label">数据年份</span><span class="ov-val">2025</span></span>
+      </div>
+
+      <!-- 底部医院类型图例条 -->
+      <div class="legend-panel" id="legendPanel">
+        <span class="lg-title">🗂️ 医院类型</span>
+        <span class="lg-item"><span class="lg-dot" style="background:#ef4444;"></span>综合医院</span>
+        <span class="lg-item"><span class="lg-dot" style="background:#3b82f6;"></span>专科医院</span>
+        <span class="lg-item"><span class="lg-dot" style="background:#10b981;"></span>社区医院</span>
+        <span class="lg-item"><span class="lg-dot" style="background:#f59e0b;"></span>中医医院</span>
+        <span class="lg-item"><span class="lg-dot" style="background:#8b5cf6;"></span>口腔/妇产/其他</span>
+      </div>
+
+      <!-- 医院信息浮动面板 -->
+      <div class="floating-info-panel" id="floatPanel" style="display:none;">
+        <div class="fp-header">
+          <strong class="fp-name" id="fpName">--</strong>
+          <button class="fp-close" id="fpClose">×</button>
+        </div>
+        <table class="fp-table">
+          <tr id="fpRowType"><td>医院类型：</td><td id="fpType">--</td></tr>
+          <tr id="fpRowLevel"><td>医院等级：</td><td id="fpLevel">--</td></tr>
+          <tr id="fpRowGrade"><td>医院等次：</td><td id="fpGrade">--</td></tr>
+          <tr id="fpRowOrg"><td>主办单位：</td><td id="fpOrg">--</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Footer ==================== -->
+<div id="footer">
+  <div class="container">
+    <p>© 2026 成都市医疗资源决策系统 — 基于 Cesium + Bootstrap 构建</p>
+    <p style="margin-top:6px;">数据来源：四川省卫生健康统计年鉴2023 | 技术支持：GIS空间分析引擎</p>
+  </div>
+</div>
+
+<!-- ==================== 登录模态框 ==================== -->
+<div class="login-modal-overlay" id="loginModal">
+  <div class="login-modal-bg" id="loginModalBg">
+    <div class="login-particles" id="loginParticles"></div>
+  </div>
+  <div class="login-modal-card">
+    <div class="login-modal-header">
+      <div class="login-logo">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h2>成都市医疗资源决策系统</h2>
+      <p>Medical Resource Decision System</p>
+    </div>
+    <div class="login-modal-tabs">
+      <div class="login-modal-tab active" data-tab="login">登 录</div>
+      <div class="login-modal-tab" data-tab="register">注 册</div>
+    </div>
+    <div class="login-modal-form">
+      <div class="login-field">
+        <label>👤 账 号</label>
+        <input type="text" id="loginUsername" placeholder="请输入账号" autocomplete="username">
+      </div>
+      <div class="login-field">
+        <label>🔒 密 码</label>
+        <input type="password" id="loginPassword" placeholder="请输入密码" autocomplete="current-password">
+      </div>
+      <div class="login-field" id="fieldConfirmPassword" style="display:none;">
+        <label>🔒 确认密码</label>
+        <input type="password" id="loginConfirmPassword" placeholder="请再次输入密码">
+      </div>
+      <button class="login-submit-btn" id="btnLoginSubmit">
+        <span id="btnLoginText">登 录</span>
+      </button>
+      <button class="login-close-btn" id="btnLoginClose">取 消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 主脚本 ==================== -->
+<script src="assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "chengdu-medical-gis",
+  "version": "1.0.0",
+  "private": true,
+  "description": "成都市医疗资源决策系统 - GIS空间分析与决策支持平台",
+  "scripts": {
+    "dev": "npx live-server --port=5174 --host=localhost",
+    "start": "npx live-server --port=5174 --host=localhost",
+    "backend": "node backend/server.js",
+    "fullstack": "node backend/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "pg": "^8.21.0"
+  }
+}

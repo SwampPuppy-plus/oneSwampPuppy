@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>核心功能平台 — 成都市医疗资源决策系统</title>
+  <link rel="shortcut icon" href="assets/img/icons/icon_profile.png">
+
+  <!-- Bootstrap 3 + Font Awesome -->
+  <link href="assets/css/bootstrap.css" rel="stylesheet">
+  <link href="assets/css/font-awesome.min.css" rel="stylesheet">
+
+  <!-- Cesium CSS -->
+  <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.137/Build/Cesium/Widgets/widgets.css">
+
+  <!-- Google Fonts -->
+  <link href='https://fonts.font.im/css?family=Lato:300,400,700,300italic,400italic' rel='stylesheet'>
+  <link href='https://fonts.font.im/css?family=Raleway:400,300,700' rel='stylesheet'>
+
+  <!-- Cesium JS -->
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.137/Build/Cesium/Cesium.js"></script>
+
+  <!-- ECharts -->
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+
+  <!-- jQuery + Bootstrap JS -->
+  <script src="assets/js/jquery.min.js"></script>
+  <script src="assets/js/bootstrap.js"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    html, body { width: 100%; min-height: 100%; font-family: 'Lato','Microsoft YaHei',sans-serif; background: #0a0f1a; overflow-x: hidden; }
+
+    /* ========== 顶部导航栏 ========== */
+    #topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 1050; height: 50px;
+      background: rgba(15,20,35,0.94); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+    }
+    .topbar-brand {
+      font-size: 18px; font-weight: 700;
+      background: linear-gradient(90deg, #93c5fd, #60a5fa, #3b82f6);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .topbar-time {
+      font-size: 11px; color: rgba(255,255,255,0.7); background: rgba(255,255,255,0.06);
+      padding: 5px 12px; border-radius: 6px; font-family: 'Consolas','Monaco',monospace;
+    }
+    .topbar-btn {
+      height: 30px; line-height: 30px; padding: 0 10px; font-size: 11px; border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.85); cursor: pointer; transition: all 0.2s; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px; text-decoration: none;
+    }
+    .topbar-btn:hover { background: rgba(59,130,246,0.2); border-color: rgba(59,130,246,0.4); color: #fff; }
+    .topbar-btn.back-btn { background: rgba(255,255,255,0.03); }
+    .topbar-btn.back-btn:hover { background: rgba(16,185,129,0.2); border-color: rgba(16,185,129,0.4); }
+    .topbar-btn.danger:hover { background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.4); }
+    .topbar-btn.login-btn { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; border: none; font-weight: 500; }
+    .shape-sep { width: 1px; height: 20px; background: rgba(255,255,255,0.1); margin: 0 4px; }
+
+    /* ========== 地图容器 ========== */
+    #map-container {
+      position: relative; top: 0; left: 0; right: 0;
+      height: calc(100vh - 50px); min-height: 600px;
+      margin-top: 50px;
+    }
+
+    /* ========== 左侧面板 (暗色玻璃拟态) ========== */
+    .left-panel {
+      position: absolute; top: 10px; left: 10px; bottom: 30px; z-index: 20; width: 265px;
+      display: flex; flex-direction: column; gap: 10px; background: transparent;
+    }
+    .left-panel .panel-section {
+      flex: 1; min-height: 0; overflow-y: auto;
+      background: rgba(15,20,35,0.78); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 14px;
+      padding: 16px; box-sizing: border-box;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      transition: border-color 0.3s;
+    }
+    .left-panel .panel-section::-webkit-scrollbar { width: 4px; }
+    .left-panel .panel-section::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+    .left-panel .panel-section:hover { border-color: rgba(255,255,255,0.15); }
+    .left-panel .section-title {
+      font-size: 13px; font-weight: 600; color: #fff; letter-spacing: 0.5px;
+      margin-bottom: 10px; padding-bottom: 9px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex; align-items: center; gap: 7px;
+    }
+    .left-panel .section-title svg { opacity: 0.5; flex-shrink: 0; }
+    .left-panel .menu-item {
+      font-size: 12px; color: rgba(255,255,255,0.85); padding: 8px 10px; margin-bottom: 5px;
+      border-radius: 7px; cursor: pointer; transition: all 0.2s;
+      background: rgba(255,255,255,0.03); display: flex; align-items: center; gap: 7px;
+    }
+    .left-panel .menu-item:hover { background: rgba(33,150,243,0.2); color: #fff; transform: translateX(2px); }
+    .left-panel .menu-item svg { opacity: 0.5; flex-shrink: 0; }
+    .left-panel .menu-item:hover svg { opacity: 1; }
+    .left-panel .menu-item:last-child { margin-bottom: 0; }
+    .left-panel .menu-item .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .left-panel .menu-item .dot.blue { background: #3b82f6; box-shadow: 0 0 6px rgba(59,130,246,0.6); }
+    .left-panel .menu-item .dot.red { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,0.6); }
+    .left-panel .menu-item .dot.green { background: #10b981; box-shadow: 0 0 6px rgba(16,185,129,0.6); }
+    .left-panel .menu-item .dot.orange { background: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,0.6); }
+    /* 下拉 */
+    .left-panel .dd-wrap { position: relative; }
+    .left-panel .dd-wrap .arrow { margin-left: auto; font-size: 10px; opacity: 0.4; transition: transform 0.2s; }
+    .left-panel .dd-wrap:hover .arrow { opacity: 0.8; transform: rotate(90deg); }
+    .left-panel .dd-menu {
+      display: none; position: absolute; left: calc(100% + 10px); top: 0; width: 210px;
+      background: rgba(15,20,35,0.9); backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35); padding: 6px; z-index: 30;
+    }
+    .left-panel .dd-menu.show { display: block; }
+    .left-panel .dd-item {
+      font-size: 12px; color: rgba(255,255,255,0.75); padding: 8px 10px; border-radius: 6px;
+      cursor: pointer; transition: all 0.15s; background: rgba(255,255,255,0.03); margin-bottom: 3px;
+    }
+    .left-panel .dd-item:hover { background: rgba(33,150,243,0.2); color: #fff; transform: translateX(2px); }
+    .left-panel .dd-item.danger:hover { background: rgba(239,68,68,0.2) !important; }
+    .left-panel .dd-item:last-child { margin-bottom: 0; }
+    .left-panel .toggle-sw {
+      margin-left: auto; width: 32px; height: 18px; border-radius: 9px;
+      background: rgba(255,255,255,0.15); position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0;
+    }
+    .left-panel .toggle-sw.on { background: #3b82f6; }
+    .left-panel .toggle-sw::after {
+      content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+      border-radius: 50%; background: #fff; transition: left 0.2s;
+    }
+    .left-panel .toggle-sw.on::after { left: 16px; }
+
+    /* ========== 右侧面板 (暗色玻璃拟态, 上下两层) ========== */
+    .right-panel-container {
+      position: absolute; top: 10px; right: 10px; bottom: 30px; z-index: 20; width: 285px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .right-panel-section {
+      flex: 1; min-height: 0;
+      background: rgba(15,20,35,0.8); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 14px;
+      padding: 16px; color: #fff;
+      display: flex; flex-direction: column;
+      overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+    .right-panel-section::-webkit-scrollbar { width: 4px; }
+    .right-panel-section::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+    .panel-header { margin-bottom: 12px; padding-bottom: 9px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .panel-title { font-size: 14px; font-weight: 600; color: #fff; letter-spacing: 0.5px; }
+    .panel-subtitle { font-size: 10px; color: rgba(255,255,255,0.4); margin-top: 3px; }
+    .chart-container { flex: 1; min-height: 180px; }
+    .info-item {
+      padding: 9px 10px; background: rgba(255,255,255,0.04); border-radius: 7px;
+      display: flex; align-items: center; gap: 9px; margin-bottom: 5px; color: #fff;
+      font-size: 12px; transition: all 0.2s; animation: slideIn 0.4s ease-out backwards;
+    }
+    .info-item:hover { background: rgba(33,150,243,0.2); transform: translateX(2px); }
+    .info-item .item-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .info-item .item-label { flex: 1; color: rgba(255,255,255,0.65); font-size: 12px; }
+    .info-item .item-value { color: #fff; font-weight: 500; font-size: 12px; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: translateX(0); } }
+
+    /* 图例 */
+    .legend-row { display: flex; align-items: center; gap: 7px; margin-top: 5px; font-size: 11px; color: rgba(255,255,255,0.7); }
+    .legend-row .leg-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+    /* ========== 场景模拟表单 ========== */
+    .form-group { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
+    .form-group label { color: rgba(255,255,255,0.65); font-size: 11px; }
+    .form-group input, .form-group select {
+      padding: 7px 9px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 6px; color: #fff; font-size: 12px; outline: none; transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus { border-color: #3b82f6; }
+    .radius-row { display: flex; align-items: center; gap: 8px; }
+    .radius-row input[type="range"] { flex: 1; accent-color: #3b82f6; }
+    .radius-row .val { width: 48px; text-align: right; color: #fff; font-size: 11px; }
+    .btn-row { display: flex; gap: 7px; margin-top: 8px; }
+    .btn-sm {
+      flex: 1; padding: 8px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.07); color: #fff; font-size: 11px; cursor: pointer;
+      text-align: center; transition: all 0.2s;
+    }
+    .btn-sm:hover { background: rgba(59,130,246,0.25); border-color: rgba(59,130,246,0.5); }
+    .btn-sm.primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; border: none; font-weight: 500; }
+    .btn-sm.primary:hover { background: linear-gradient(135deg, #2563eb, #1d4ed8); box-shadow: 0 4px 12px rgba(59,130,246,0.35); }
+    .btn-sm.danger { border-color: rgba(239,68,68,0.3); color: #f87171; }
+    .btn-sm.danger:hover { background: rgba(239,68,68,0.2); }
+    .btn-sm.save { background: rgba(16,185,129,0.2); border-color: rgba(16,185,129,0.3); }
+
+    /* 场景管理列表 */
+    .scenario-list { max-height: 120px; overflow-y: auto; margin-top: 6px; }
+    .scenario-item {
+      display: flex; justify-content: space-between; align-items: center; padding: 7px 9px;
+      background: rgba(255,255,255,0.04); border-radius: 6px; margin-bottom: 4px; font-size: 11px; color: #fff;
+    }
+    .scenario-item .sc-name { font-weight: 600; }
+    .scenario-item .sc-meta { font-size: 10px; color: rgba(255,255,255,0.45); }
+    .scenario-item .sc-actions { display: flex; gap: 4px; }
+    .scenario-item .sc-actions button { font-size: 10px; padding: 3px 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; }
+    .scenario-item .sc-actions button:hover { background: rgba(59,130,246,0.3); }
+
+    /* 应急模式 */
+    .em-hosp-item {
+      background: rgba(245,100,100,0.2); border: 1px solid rgba(245,100,100,0.3);
+      border-radius: 7px; padding: 8px 10px; margin-bottom: 5px; font-size: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .em-hosp-item .em-name { color: #ffcccc; font-weight: 600; }
+    .em-hosp-item .em-detail { font-size: 10px; color: rgba(255,180,180,0.7); margin-top: 2px; }
+    .em-remove-btn {
+      padding: 4px 8px; border-radius: 5px; border: none; background: rgba(217,83,79,0.6);
+      color: #fff; font-size: 10px; cursor: pointer; white-space: nowrap;
+    }
+    .em-remove-btn:hover { background: #d9534f; }
+    .empty-hint { text-align: center; padding: 16px 0; color: rgba(255,255,255,0.35); font-size: 12px; }
+
+    /* 应急影响卡片 */
+    .impact-card {
+      margin-top: 10px; padding: 10px; background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 9px;
+    }
+    .impact-title { font-size: 11px; font-weight: 600; color: #fff; margin-bottom: 8px; }
+    .impact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .impact-cell {
+      background: rgba(255,255,255,0.03); border-radius: 6px; padding: 7px;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .impact-cell .il { font-size: 9px; color: rgba(255,255,255,0.45); }
+    .impact-cell .iv { font-size: 13px; font-weight: 600; color: #fff; }
+    .impact-cell .iv.good { color: #4ade80; }
+    .risk-badge { margin-top: 8px; text-align: center; padding: 7px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .risk-badge.low { background: rgba(250,204,21,0.2); color: #facc15; }
+    .risk-badge.mid { background: rgba(249,115,22,0.2); color: #f97316; }
+    .risk-badge.high { background: rgba(239,68,68,0.2); color: #ef4444; }
+    .risk-badge.critical { background: rgba(124,58,237,0.2); color: #a78bfa; }
+
+    /* 替代医院 */
+    .alt-group { margin-bottom: 10px; border-left: 2px solid rgba(91,192,222,0.5); padding-left: 10px; }
+    .alt-group .alt-gtitle { font-size: 11px; font-weight: 600; color: #ffcc80; margin-bottom: 6px; }
+    .alt-item {
+      background: rgba(80,180,80,0.1); border-radius: 7px; padding: 7px 9px; margin-bottom: 4px; font-size: 11px;
+    }
+    .alt-item .alt-name { font-weight: 600; color: #aaffaa; }
+    .alt-item .alt-info { font-size: 10px; color: rgba(255,255,255,0.5); margin-top: 1px; }
+
+    /* 区县详情 */
+    .district-chart-box { min-height: 160px; margin-bottom: 8px; }
+    .stat-row { display: flex; align-items: center; margin-bottom: 7px; font-size: 11px; }
+    .stat-row .st-label { width: 65px; color: rgba(255,255,255,0.6); font-size: 10px; flex-shrink: 0; }
+    .stat-row .st-bar-wrap { flex: 1; height: 5px; background: rgba(255,255,255,0.08); border-radius: 3px; margin: 0 7px; overflow: hidden; }
+    .stat-row .st-bar { height: 100%; border-radius: 3px; transition: width 0.6s cubic-bezier(0.25,0.8,0.25,1.2); }
+    .st-bar.pop { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+    .st-bar.density { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+    .st-bar.female { background: linear-gradient(90deg, #ec4899, #f472b6); }
+    .st-bar.male { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+    .st-bar.urban { background: linear-gradient(90deg, #10b981, #34d399); }
+    .st-bar.rural { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .stat-row .st-val { width: 58px; text-align: right; color: rgba(255,255,255,0.75); font-size: 10px; flex-shrink: 0; }
+    .back-link {
+      margin-top: 8px; padding: 8px; text-align: center; border-radius: 6px; cursor: pointer;
+      background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.6); font-size: 11px;
+      border: 1px solid rgba(255,255,255,0.08); transition: all 0.2s;
+    }
+    .back-link:hover { background: rgba(255,255,255,0.12); color: #fff; }
+
+    /* ========== 图层图例样式 ========== */
+    .layer-legend { margin: 8px 0; }
+    .layer-legend .leg-item {
+      display: flex; align-items: center; gap: 8px; padding: 4px 6px;
+      margin-bottom: 3px; border-radius: 5px; font-size: 11px; color: #fff;
+      transition: background 0.15s;
+    }
+    .layer-legend .leg-item:hover { background: rgba(255,255,255,0.06); }
+    .layer-legend .leg-swatch {
+      width: 24px; height: 12px; border-radius: 3px; flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .layer-legend .leg-label { flex: 1; color: rgba(255,255,255,0.75); }
+    .layer-legend .leg-count { color: rgba(255,255,255,0.4); font-size: 10px; }
+    .layer-info {
+      margin-top: 6px; padding: 8px 10px; background: rgba(255,255,255,0.04);
+      border-radius: 7px; font-size: 11px; color: rgba(255,255,255,0.6);
+    }
+    .layer-info .li-row { display: flex; justify-content: space-between; padding: 2px 0; }
+    .layer-info .li-val { color: #fff; font-weight: 500; }
+
+    /* 缩略图统计条 */
+    .thumb-stat-row { display: flex; align-items: center; margin-bottom: 7px; font-size: 11px; }
+    .thumb-stat-row .ts-label { width: 68px; color: rgba(255,255,255,0.6); font-size: 10px; flex-shrink: 0; }
+    .thumb-stat-row .ts-bar-wrap { flex: 1; height: 5px; background: rgba(255,255,255,0.08); border-radius: 3px; margin: 0 7px; overflow: hidden; }
+    .thumb-stat-row .ts-bar { height: 100%; border-radius: 3px; transition: width 0.6s ease-out; }
+    .thumb-stat-row .ts-val { width: 50px; text-align: right; color: rgba(255,255,255,0.75); font-size: 10px; flex-shrink: 0; }
+    .ts-bar.red { background: linear-gradient(90deg, #ef4444, #f87171); }
+    .ts-bar.orange { background: linear-gradient(90deg, #f97316, #fb923c); }
+    .ts-bar.yellow { background: linear-gradient(90deg, #eab308, #facc15); }
+    .ts-bar.green { background: linear-gradient(90deg, #22c55e, #4ade80); }
+    .ts-bar.blue { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+    .ts-bar.purple { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+
+    /* ========== 提示浮层 & 图例浮层 ========== */
+    .toast-msg {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 60;
+      background: rgba(15,20,35,0.88); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #fff; padding: 10px 24px; border-radius: 10px;
+      font-size: 13px; pointer-events: none; display: none; white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+    .toast-msg.show { display: block; animation: toastIn 2.5s ease-out forwards; }
+    @keyframes toastIn {
+      0% { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+      12% { opacity: 1; transform: translateX(-50%) translateY(0); }
+      80% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .legend-overlay {
+      position: absolute; bottom: 14px; left: 10px; z-index: 20;
+      background: rgba(15,20,35,0.85); border-radius: 6px; padding: 8px 12px;
+      color: #fff; font-size: 11px; display: none;
+    }
+    .legend-overlay.show { display: block; }
+    .legend-overlay .leg-row { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+    .legend-overlay .leg-color { width: 18px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+    /* ========== 医院浮动信息面板 ========== */
+    .floating-info-panel {
+      position: absolute;
+      min-width: 220px;
+      max-width: 300px;
+      background: rgba(20, 20, 30, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: #ffffff;
+      font-size: 13px;
+      z-index: 200;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      pointer-events: auto;
+      transition: left 0.05s linear, top 0.05s linear;
+      white-space: normal;
+      word-break: break-word;
+    }
+    .fp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+      font-size: 15px;
+      font-weight: bold;
+    }
+    .fp-name {
+      display: inline-block;
+      max-width: 180px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #ffffff;
+    }
+    .fp-close {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+    .fp-close:hover { color: #ff9500; }
+    .fp-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .fp-table tr td {
+      padding: 4px 2px;
+      vertical-align: top;
+      color: #ffffff;
+    }
+    .fp-table tr td:first-child {
+      width: 35%;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.8);
+    }
+    .fp-table tr td:last-child {
+      color: #ffffff;
+    }
+
+    /* 搜索下拉 */
+    .search-dropdown {
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 40;
+      background: rgba(15,20,35,0.95); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 8px;
+      max-height: 180px; overflow-y: auto; margin-top: 3px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .search-dropdown::-webkit-scrollbar { width: 4px; }
+    .search-dropdown::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+    .search-dropdown .sr-item {
+      padding: 7px 10px; color: rgba(255,255,255,0.8); font-size: 11px;
+      cursor: pointer; transition: all 0.15s;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .search-dropdown .sr-item:hover { background: rgba(59,130,246,0.25); color: #fff; }
+    .search-dropdown .sr-item:last-child { border-bottom: none; }
+    .search-dropdown .sr-item .sr-badge {
+      font-size: 9px; padding: 1px 5px; border-radius: 3px;
+      background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.5);
+      flex-shrink: 0;
+    }
+    .search-dropdown .sr-empty {
+      padding: 10px; text-align: center; color: rgba(255,255,255,0.35); font-size: 11px;
+    }
+
+    /* 面板标签切换 */
+    .panel-tabs { display: flex; gap: 4px; }
+    .panel-tab {
+      flex: 1; padding: 7px 0; border-radius: 7px; border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.55);
+      font-size: 11px; cursor: pointer; text-align: center; transition: all 0.2s;
+    }
+    .panel-tab:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .panel-tab.active { color: #fff; background: rgba(59,130,246,0.25); border-color: rgba(59,130,246,0.4); }
+
+    /* ========== 导出数据弹窗 ========== */
+    .export-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 2000;
+      background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center;
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .export-modal {
+      width: 440px; max-width: 92vw; background: rgba(20,25,40,0.95);
+      backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px; box-shadow: 0 20px 48px rgba(0,0,0,0.45);
+      animation: slideUp 0.25s ease-out; overflow: hidden;
+    }
+    .export-modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 22px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 16px; font-weight: 600; color: #fff;
+    }
+    .export-close {
+      width: 30px; height: 30px; border-radius: 50%; border: none;
+      background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.6);
+      font-size: 18px; cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; line-height: 1;
+    }
+    .export-close:hover { background: rgba(239,68,68,0.3); color: #fff; }
+    .export-modal-body { padding: 16px 22px 22px; }
+    .export-hint {
+      font-size: 12px; color: rgba(255,255,255,0.45); margin-bottom: 14px;
+    }
+    .export-option {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 16px; margin-bottom: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px; cursor: pointer; transition: all 0.2s;
+    }
+    .export-option:hover {
+      background: rgba(59,130,246,0.15); border-color: rgba(59,130,246,0.3);
+      transform: translateX(3px);
+    }
+    .export-option:last-child { margin-bottom: 0; }
+    .eo-icon { font-size: 24px; flex-shrink: 0; width: 36px; text-align: center; }
+    .eo-info { flex: 1; min-width: 0; }
+    .eo-title { font-size: 13px; font-weight: 600; color: #fff; margin-bottom: 3px; }
+    .eo-desc { font-size: 11px; color: rgba(255,255,255,0.45); line-height: 1.5; }
+    .eo-badge {
+      font-size: 10px; padding: 3px 8px; border-radius: 4px;
+      background: rgba(59,130,246,0.2); color: #60a5fa;
+      flex-shrink: 0; font-weight: 600; letter-spacing: 0.5px;
+    }
+
+    /* ========== 下方内容区 ========== */
+    #content-below {
+      padding: 0 10px 30px;
+      max-width: 1400px; margin: 0 auto;
+    }
+    .below-section { margin-bottom: 16px; }
+    .below-card {
+      background: rgba(15,20,35,0.8); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 14px;
+      padding: 20px; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      transition: border-color 0.3s;
+    }
+    .below-card:hover { border-color: rgba(255,255,255,0.15); }
+
+    /* 医院详情卡片 */
+    .hosp-card {
+      background: rgba(15,20,35,0.78); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 14px;
+      padding: 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+      display: flex; gap: 20px; margin-bottom: 14px;
+      transition: border-color 0.3s; min-height: 220px;
+    }
+    .hosp-card:hover { border-color: rgba(59,130,246,0.25); }
+    /* 左侧迷你地图 */
+    .hosp-minimap {
+      width: 240px; height: 220px; flex-shrink: 0;
+      background: linear-gradient(135deg, #0d1b2a 0%, #1b2838 50%, #0d1b2a 100%);
+      border: 1px solid rgba(255,255,255,0.12); border-radius: 10px;
+      position: relative; overflow: hidden;
+    }
+    .hosp-minimap .mm-grid {
+      position: absolute; top:0; left:0; right:0; bottom:0;
+      background-image:
+        linear-gradient(rgba(59,130,246,0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(59,130,246,0.08) 1px, transparent 1px);
+      background-size: 30px 30px;
+    }
+    .hosp-minimap .mm-roads {
+      position: absolute; top:20%; left:0; right:0; height:2px;
+      background: rgba(255,255,255,0.15);
+      box-shadow: 0 40px 0 rgba(255,255,255,0.1), 0 80px 0 rgba(255,255,255,0.08), 0 -40px 0 rgba(255,255,255,0.1);
+    }
+    .hosp-minimap .mm-marker {
+      position: absolute; top:50%; left:50%; transform: translate(-50%,-50%);
+      width: 16px; height: 16px; background: #ef4444; border-radius: 50%;
+      border: 3px solid #fff; box-shadow: 0 0 16px rgba(239,68,68,0.6);
+      z-index: 2;
+    }
+    .hosp-minimap .mm-pulse {
+      position: absolute; top:50%; left:50%; transform: translate(-50%,-50%);
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 2px solid rgba(239,68,68,0.4);
+      animation: mmPulse 2s ease-out infinite;
+    }
+    @keyframes mmPulse { 0% { width:16px; height:16px; opacity:1; } 100% { width:60px; height:60px; opacity:0; } }
+    .hosp-minimap .mm-label {
+      position: absolute; top:55%; left:50%; transform: translateX(-50%);
+      font-size: 9px; color: #fff; background: rgba(0,0,0,0.7);
+      padding: 2px 6px; border-radius: 3px; white-space: nowrap;
+      margin-top: 16px; z-index: 3;
+    }
+    .hosp-minimap .mm-coords {
+      position: absolute; bottom: 6px; right: 8px;
+      font-size: 8px; color: rgba(255,255,255,0.3); font-family: 'Consolas',monospace;
+    }
+    .hosp-minimap .mm-badge {
+      position: absolute; top: 8px; left: 8px;
+      font-size: 9px; font-weight: 600; color: #fbbf24;
+      background: rgba(0,0,0,0.6); padding: 3px 8px; border-radius: 4px;
+      border: 1px solid rgba(251,191,36,0.3);
+    }
+    /* 右侧信息 */
+    .hosp-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .hosp-info .hi-name { font-size: 16px; font-weight: 600; color: #fff; margin-bottom: 3px; }
+    .hosp-info .hi-type { font-size: 11px; color: rgba(255,255,255,0.4); margin-bottom: 12px; }
+    .hosp-info .hi-stats { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .hosp-info .hi-stat {
+      padding: 6px 12px; border-radius: 6px; font-size: 11px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.55);
+    }
+    .hosp-info .hi-stat strong { color: rgba(255,255,255,0.85); }
+    .hosp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+    .ha-btn {
+      padding: 9px 16px; border-radius: 8px; font-size: 13px; cursor: pointer;
+      background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.25);
+      color: #60a5fa; font-weight: 500; transition: all 0.2s;
+    }
+    .ha-btn:hover { background: rgba(59,130,246,0.3); color: #fff; }
+    .ha-btn.accent {
+      background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.25); color: #34d399;
+    }
+    .ha-btn.accent:hover { background: rgba(16,185,129,0.3); }
+    .ha-btn.primary {
+      background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; border: none;
+    }
+    .ha-btn.primary:hover { box-shadow: 0 4px 14px rgba(59,130,246,0.35); }
+    .hosp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+    .hosp-actions .ha-btn {
+      padding: 9px 16px; border-radius: 8px; font-size: 12px; cursor: pointer;
+      background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.25);
+      color: #60a5fa; font-weight: 500; transition: all 0.2s;
+    }
+    .hosp-actions .ha-btn:hover { background: rgba(59,130,246,0.3); color: #fff; }
+    .hosp-actions .ha-btn.accent {
+      background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.25); color: #34d399;
+    }
+    .hosp-actions .ha-btn.accent:hover { background: rgba(16,185,129,0.3); }
+
+    /* 排行榜标题（复用） */
+    .template-card-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .template-card-icon { font-size: 32px; flex-shrink: 0; }
+    .template-card-title { font-size: 16px; font-weight: 700; color: #fff; letter-spacing: 0.5px; }
+    .template-card-sub { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+
+    /* ========== 排行榜 — 与侧面板风格统一 ========== */
+    .ranking-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .ranking-col { min-width: 0; }
+    .ranking-col-title {
+      font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.7);
+      margin-bottom: 10px; padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .ranking-list { max-height: 280px; overflow-y: auto; }
+    .ranking-list::-webkit-scrollbar { width: 4px; }
+    .ranking-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+    .rank-item {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: 7px; cursor: pointer; transition: all 0.15s; margin-bottom: 3px;
+      font-size: 12px; background: rgba(255,255,255,0.02);
+    }
+    .rank-item:hover { background: rgba(59,130,246,0.18); }
+    .rank-num { width: 20px; text-align: center; font-weight: 600; color: rgba(255,255,255,0.4); flex-shrink: 0; }
+    .rank-name { flex: 1; color: rgba(255,255,255,0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rank-val {
+      font-size: 11px; font-weight: 600; color: #60a5fa; flex-shrink: 0;
+      padding: 2px 8px; border-radius: 4px; background: rgba(59,130,246,0.12);
+    }
+    .rank-val.danger { color: #f87171; background: rgba(239,68,68,0.12); }
+    .rank-val.warn { color: #fbbf24; background: rgba(251,191,36,0.12); }
+
+    /* ========== 详情弹窗 ========== */
+    .detail-overlay {
+      position: fixed; top:0; left:0; right:0; bottom:0; z-index: 2100;
+      background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center;
+    }
+    .detail-modal {
+      width: 380px; max-width: 92vw; background: rgba(20,25,40,0.96);
+      backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 16px; box-shadow: 0 20px 48px rgba(0,0,0,0.45);
+      animation: slideUp 0.25s ease-out; overflow: hidden;
+    }
+    .detail-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .detail-title { font-size: 15px; font-weight: 600; color: #fff; }
+    .detail-close {
+      width: 28px; height: 28px; border-radius: 50%; border: none;
+      background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.6);
+      font-size: 16px; cursor: pointer; transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .detail-close:hover { background: rgba(239,68,68,0.3); color: #fff; }
+    .detail-body { padding: 16px 20px 20px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .dg-item {
+      padding: 10px 12px; background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06); border-radius: 8px;
+    }
+    .dg-label { display: block; font-size: 10px; color: rgba(255,255,255,0.4); margin-bottom: 3px; }
+    .dg-val { font-size: 13px; color: rgba(255,255,255,0.8); font-weight: 500; }
+    .dg-val.highlight { color: #60a5fa; font-weight: 700; }
+
+    /* 深度分析面板 */
+    .analysis-card {
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; padding: 14px 16px; min-height: 100px;
+    }
+    .ac-title { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.55); margin-bottom: 10px; }
+    .ac-body { font-size: 12px; }
+    .ac-row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.04); color: rgba(255,255,255,0.65); }
+    .ac-row .ac-val { color: #60a5fa; font-weight: 600; }
+    .ac-row .ac-val.warn { color: #f59e0b; }
+    .ac-row .ac-val.good { color: #34d399; }
+    .ac-row .ac-val.danger { color: #f87171; }
+    .ac-badge {
+      display: inline-block; padding: 3px 10px; border-radius: 4px; font-size: 11px;
+      background: rgba(59,130,246,0.15); color: #60a5fa; margin: 2px;
+    }
+    .ac-badge.green { background: rgba(16,185,129,0.15); color: #34d399; }
+    .ac-badge.red { background: rgba(239,68,68,0.15); color: #f87171; }
+    .alt-hosp-item {
+      display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+      border-radius: 7px; margin-bottom: 3px; font-size: 12px;
+      background: rgba(255,255,255,0.03);
+    }
+    .alt-hosp-item .ah-dist { color: #60a5fa; font-weight: 500; font-size: 11px; flex-shrink: 0; }
+    .alt-hosp-item .ah-name { flex: 1; color: rgba(255,255,255,0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .alt-hosp-item .ah-level { font-size: 10px; color: rgba(255,255,255,0.45); }
+    .analysis-result {
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; padding: 14px; min-height: 100px;
+    }
+    .ar-empty { color: rgba(255,255,255,0.3); font-size: 12px; text-align: center; padding: 24px 0; }
+    .ar-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-size: 13px; color: rgba(255,255,255,0.7);
+    }
+    .ar-item .ar-val { color: #60a5fa; font-weight: 600; font-size: 14px; }
+    .covered-street {
+      display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+      border-radius: 7px; margin-bottom: 4px; font-size: 12px;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05);
+    }
+    .covered-street .cs-rank { width: 20px; text-align: center; font-weight: 600; color: rgba(255,255,255,0.45); }
+    .covered-street .cs-name { flex: 1; color: rgba(255,255,255,0.75); }
+    .covered-street .cs-dist { color: #60a5fa; font-weight: 500; font-size: 12px; }
+    .covered-street .cs-pop { color: rgba(255,255,255,0.45); font-size: 11px; }
+
+    /* 决策建议卡片 — 与侧面板 info-item 风格统一 */
+    .rec-item {
+      padding: 10px 12px; border-radius: 8px; margin-bottom: 6px;
+      border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.03);
+    }
+    .rec-item .rec-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .rec-severity {
+      padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600;
+    }
+    .rec-severity.high { background: rgba(239,68,68,0.2); color: #f87171; }
+    .rec-severity.medium { background: rgba(245,158,11,0.2); color: #fbbf24; }
+    .rec-severity.low { background: rgba(34,197,94,0.2); color: #4ade80; }
+    .rec-item .rec-title { font-size: 13px; color: #fff; font-weight: 600; }
+    .rec-item .rec-detail { font-size: 11px; color: rgba(255,255,255,0.45); margin-top: 4px; }
+    .rec-item .rec-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .rec-item .rec-tag {
+      padding: 3px 8px; border-radius: 4px; font-size: 11px;
+      background: rgba(59,130,246,0.12); color: #93c5fd;
+    }
+
+    /* 选址结果 */
+    .site-score {
+      text-align: center; padding: 16px;
+      background: rgba(255,255,255,0.03); border-radius: 10px; margin-bottom: 10px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .site-score .ss-num { font-size: 36px; font-weight: 700; }
+    .site-score .ss-num.good { color: #4ade80; }
+    .site-score .ss-num.ok { color: #fbbf24; }
+    .site-score .ss-num.bad { color: #f87171; }
+    .site-score .ss-label { font-size: 12px; color: rgba(255,255,255,0.45); margin-top: 4px; }
+
+    @media (max-width: 992px) {
+      .left-panel, .right-panel-container { position: static; width: 100%; max-height: 300px; margin: 4px 0; }
+      #map-container { position: static; height: 400px; }
+    }
+    /* ========== 登录模态框 ========== */
+    .login-modal-overlay {
+      display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999;
+    }
+    .login-modal-overlay.show { display: block; }
+    .login-modal-bg {
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(135deg, #0f1c30 0%, #1a3650 40%, #1e4d6e 70%, #1a3650 100%);
+      overflow: hidden;
+    }
+    .login-particles { position: absolute; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; }
+    .login-particle {
+      position: absolute; bottom: -10px; background: rgba(255,255,255,0.3);
+      border-radius: 50%; animation: login-float linear infinite;
+    }
+    @keyframes login-float {
+      0% { transform: translateY(0) scale(1); opacity: 0; }
+      10% { opacity: 0.5; }
+      90% { opacity: 0.1; }
+      100% { transform: translateY(-100vh) scale(0.5); opacity: 0; }
+    }
+    .login-modal-card {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1;
+      width: 400px; max-width: 90vw;
+      background: rgba(255,255,255,0.06); backdrop-filter: blur(24px);
+      border-radius: 20px; padding: 40px 32px;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 24px 64px rgba(0,0,0,0.3);
+      animation: login-card-in 0.5s ease-out;
+    }
+    @keyframes login-card-in {
+      from { opacity: 0; transform: translate(-50%, -50%) translateY(30px) scale(0.95); }
+      to { opacity: 1; transform: translate(-50%, -50%) translateY(0) scale(1); }
+    }
+    .login-modal-header { text-align: center; margin-bottom: 28px; }
+    .login-modal-tabs {
+      display: flex; border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 20px;
+    }
+    .login-modal-tab {
+      flex: 1; text-align: center; padding: 10px 0; cursor: pointer;
+      color: rgba(255,255,255,0.4); font-size: 14px; font-weight: 500;
+      border-bottom: 2px solid transparent; transition: all 0.3s;
+    }
+    .login-modal-tab.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+    .login-modal-tab:hover { color: rgba(255,255,255,0.7); }
+    .login-logo {
+      width: 52px; height: 52px; margin: 0 auto 14px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      border-radius: 14px; display: flex; align-items: center;
+      justify-content: center; color: #fff;
+    }
+    .login-logo svg { width: 28px; height: 28px; }
+    .login-modal-header h2 { color: #fff; font-size: 20px; font-weight: 600; margin: 0 0 4px; letter-spacing: 2px; }
+    .login-modal-header p { color: rgba(255,255,255,0.5); font-size: 12px; margin: 0; letter-spacing: 1px; }
+    .login-field { margin-bottom: 18px; }
+    .login-field label { display: block; color: rgba(255,255,255,0.85); font-size: 13px; margin-bottom: 6px; }
+    .login-field input {
+      width: 100%; padding: 11px 14px; background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
+      color: #fff; font-size: 14px; outline: none; transition: border-color 0.2s;
+      box-sizing: border-box;
+    }
+    .login-field input:focus { border-color: #3b82f6; }
+    .login-field input::placeholder { color: rgba(255,255,255,0.3); }
+    .login-submit-btn {
+      width: 100%; height: 46px; margin-top: 8px;
+      background: linear-gradient(135deg, #3b82f6, #06b6d4);
+      border: none; border-radius: 10px; color: #fff; font-size: 16px;
+      font-weight: 500; letter-spacing: 4px; cursor: pointer; transition: all 0.3s;
+    }
+    .login-submit-btn:hover { box-shadow: 0 8px 24px rgba(59,130,246,0.35); transform: translateY(-1px); }
+    .login-close-btn {
+      width: 100%; margin-top: 10px; padding: 10px; background: transparent;
+      border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
+      color: rgba(255,255,255,0.5); font-size: 13px; cursor: pointer; transition: all 0.2s;
+    }
+    .login-close-btn:hover { color: #fff; border-color: rgba(255,255,255,0.3); }
+  </style>
+</head>
+<body>
+
+<!-- ==================== 顶部导航栏 ==================== -->
+<div id="topbar">
+  <span class="topbar-brand">🏥 成都市医疗资源决策系统</span>
+  <div class="topbar-actions">
+    <span class="topbar-time" id="navTime">--</span>
+    <span class="shape-sep"></span>
+    <button class="topbar-btn" id="btnDrawPoint">● 点</button>
+    <button class="topbar-btn" id="btnDrawPolygon">⬠ 多边形</button>
+    <button class="topbar-btn" id="btnDrawCircle">◯ 圆形</button>
+    <button class="topbar-btn danger" id="btnClearDraw">清除图案</button>
+    <span class="shape-sep"></span>
+    <button class="topbar-btn" id="btnExport">📤 导出数据</button>
+    <button class="topbar-btn login-btn" id="btnLogin">注册 / 登录</button>
+    <a href="account.html" target="_blank" class="topbar-btn" id="btnAccount" style="display:none;background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.35);">👤 账户管理</a>
+    <a href="index.html" class="topbar-btn back-btn">← 返回概览</a>
+  </div>
+</div>
+
+<!-- ==================== 地图容器 ==================== -->
+<div id="map-container">
+
+  <!-- 提示浮层 -->
+  <div class="toast-msg" id="toastMsg"></div>
+
+  <!-- ========== 左侧面板 ========== -->
+  <div class="left-panel" id="leftPanel">
+    <!-- 板块1：基础地图操作 -->
+    <div class="panel-section" style="flex:2.2;">
+      <div class="section-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+        基础地图操作
+      </div>
+      <!-- 搜索定位 -->
+      <div class="search-box" style="position:relative;margin-bottom:7px;">
+        <input type="text" id="searchInput" placeholder="🔍 搜索医院或区县..." autocomplete="off"
+          style="width:100%;padding:7px 9px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:#fff;font-size:11px;outline:none;transition:border-color 0.2s;">
+        <div id="searchResults" class="search-dropdown" style="display:none;"></div>
+      </div>
+      <!-- 缩放复位 -->
+      <div style="display:flex;gap:6px;margin-bottom:7px;">
+        <button class="btn-sm" id="btnZoomChengdu" style="flex:1;font-size:10px;">📍 定位成都</button>
+        <button class="btn-sm" id="btnResetView" style="flex:1;font-size:10px;">🔄 复位视角</button>
+      </div>
+      <div class="dd-wrap">
+        <div class="menu-item" data-dd="baseMap">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+          底图切换 <span class="arrow">▸</span>
+        </div>
+        <div class="dd-menu" id="ddBaseMap">
+          <div class="dd-item" data-map="normal">🗺️ 标准地图</div>
+          <div class="dd-item" data-map="satellite">🛰️ 卫星影像</div>
+          <div class="dd-item" data-map="dark">🌙 暗色地图</div>
+          <div class="dd-item" data-map="street">🛣️ 街道地图</div>
+        </div>
+      </div>
+      <div class="dd-wrap">
+        <div class="menu-item" data-dd="measure">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-8"/></svg>
+          空间测量工具 <span class="arrow">▸</span>
+        </div>
+        <div class="dd-menu" id="ddMeasure">
+          <div class="dd-item" data-measure="distance">📏 距离测量</div>
+          <div class="dd-item" data-measure="area">📐 面积测量</div>
+          <div class="dd-item danger" data-measure="clear">🗑️ 清除测量</div>
+        </div>
+      </div>
+      <!-- 图层透明度调节 -->
+      <div id="opacityControl" style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">
+        <div style="display:flex;align-items:center;gap:7px;">
+          <span style="font-size:10px;color:rgba(255,255,255,0.5);white-space:nowrap;">🎚️ 透明度</span>
+          <input type="range" id="opacitySlider" min="10" max="100" value="70" style="flex:1;accent-color:#3b82f6;height:4px;">
+          <span id="opacityVal" style="font-size:10px;color:rgba(255,255,255,0.7);width:32px;text-align:right;">70%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 板块2：医疗资源空间分布 -->
+    <div class="panel-section" style="flex:1.8;">
+      <div class="section-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        医疗资源空间分布
+      </div>
+      <div class="menu-item layer-item" data-layer="2sfca">
+        <span class="dot blue"></span> 可达性分析
+        <span class="toggle-sw" data-toggle="2sfca"></span>
+      </div>
+      <div class="menu-item layer-item" data-layer="gap">
+        <span class="dot red"></span> 缺口区域
+        <span class="toggle-sw" data-toggle="gap"></span>
+      </div>
+      <div class="menu-item layer-item" data-layer="coverage">
+        <span class="dot green"></span> 覆盖分析
+        <span class="toggle-sw" data-toggle="coverage"></span>
+      </div>
+      <div class="menu-item layer-item" data-layer="disparity">
+        <span class="dot orange"></span> 差异分析
+        <span class="toggle-sw" data-toggle="disparity"></span>
+      </div>
+    </div>
+
+    <!-- 板块3：医疗资源优化策略 -->
+    <div class="panel-section" style="flex:1.7;">
+      <div class="section-title">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+        医疗资源优化策略
+      </div>
+      <div class="menu-item" data-action="scenario">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        场景模拟
+      </div>
+      <div class="menu-item" data-action="emergency">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        应急中断模拟
+      </div>
+      <div class="menu-item layer-item" data-layer="risk">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        人口与风险基底
+        <span class="toggle-sw" data-toggle="risk"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 右侧面板 (上下两层) ========== -->
+  <div class="right-panel-container" id="rightPanelContainer">
+
+    <!-- ===== 上层面板 ===== -->
+    <div class="right-panel-section" id="upperPanel">
+      <!-- 默认：统计图表 -->
+      <div id="upperDefault">
+        <div class="panel-header">
+          <div class="panel-title">📊 医院类型分布统计</div>
+          <div class="panel-subtitle">成都市医疗机构分类统计</div>
+        </div>
+        <div class="chart-container" id="chartECharts"></div>
+        <div id="extraHospStats" style="margin-top:6px;"></div>
+      </div>
+
+      <!-- 应急模式 -->
+      <div id="upperEmergency" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">🚨 已选中停运医院</div>
+        </div>
+        <div id="emHospList" style="flex:1;overflow-y:auto;min-height:0;"></div>
+        <div class="btn-row">
+          <button class="btn-sm primary" id="btnAnalyzeEmergency">🔍 分析影响</button>
+          <button class="btn-sm" id="btnClearAllStops">清空</button>
+          <button class="btn-sm" id="btnExitEmergency">退出模式</button>
+        </div>
+        <div class="impact-card" id="impactCard" style="display:none;">
+          <div class="impact-title">📊 影响分析结果</div>
+          <div class="impact-grid" id="impactGrid"></div>
+          <div class="risk-badge low" id="riskBadge">风险等级：--</div>
+        </div>
+      </div>
+
+      <!-- 场景模拟表单 -->
+      <div id="upperScenario" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">🏥 新建医院信息</div>
+        </div>
+        <div class="form-group"><label>医院名称</label><input type="text" id="sName" value="新医院" placeholder="例如：成都高新医院"></div>
+        <div class="form-group"><label>类型</label><select id="sType"><option>综合医院</option><option>专科医院</option><option>社区医院</option><option>中医医院</option></select></div>
+        <div class="form-group"><label>等级</label><select id="sLevel"><option>三级甲等</option><option>三级乙等</option><option>二级甲等</option><option>二级乙等</option><option>一级医院</option></select></div>
+        <div class="form-group"><label>主办单位</label><input type="text" id="sOwner" placeholder="公立 / 私立" value="公立"></div>
+        <div class="form-group"><label>床位数</label><input type="number" id="sBeds" value="200" min="1"></div>
+        <div class="form-group">
+          <label>服务半径</label>
+          <div class="radius-row">
+            <input type="range" min="500" max="10000" value="2000" step="100" id="sRadius">
+            <span class="val" id="sRadiusVal">2000m</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-sm primary" id="btnSubmitHospital">确认添加</button>
+          <button class="btn-sm" id="btnCancelScenario">取消</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn-sm save" id="btnSaveScenario">💾 保存场景</button>
+          <button class="btn-sm" id="btnLoadScenario">📂 加载场景</button>
+        </div>
+      </div>
+
+      <!-- 可达性分析图例 -->
+      <div id="upper2SFCA" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">📊 可达性分析 — 图例</div>
+          <div class="panel-subtitle" id="subtitle2SFCA">2SFCA 成都市医疗资源可达性指数</div>
+        </div>
+        <div id="legend2SFCA" class="layer-legend"></div>
+        <div id="info2SFCA" class="layer-info"></div>
+        <div class="back-link" id="btnBackFrom2SFCA">← 返回统计面板</div>
+      </div>
+
+      <!-- 缺口区域图例 -->
+      <div id="upperGap" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">📊 缺口区域 — 图例</div>
+          <div class="panel-subtitle">基于可达性指数的四级缺口分类</div>
+        </div>
+        <div id="legendGap" class="layer-legend"></div>
+        <div id="infoGap" class="layer-info"></div>
+        <div class="back-link" id="btnBackFromGap">← 返回统计面板</div>
+      </div>
+
+      <!-- 覆盖分析图例 -->
+      <div id="upperCoverage" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">📊 覆盖分析 — 图例</div>
+          <div class="panel-subtitle">医疗服务人口覆盖率分布</div>
+        </div>
+        <div id="legendCoverage" class="layer-legend"></div>
+        <div id="infoCoverage" class="layer-info"></div>
+        <div class="back-link" id="btnBackFromCoverage">← 返回统计面板</div>
+      </div>
+
+      <!-- 差异分析图例 -->
+      <div id="upperDisparity" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">📊 差异分析 — 图例</div>
+          <div class="panel-subtitle">区位熵 (Location Quotient) 医疗资源均衡性</div>
+        </div>
+        <div id="legendDisparity" class="layer-legend"></div>
+        <div id="infoDisparity" class="layer-info"></div>
+        <div class="back-link" id="btnBackFromDisparity">← 返回统计面板</div>
+      </div>
+
+      <!-- 人口与风险基底图例 -->
+      <div id="upperRisk" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">👴 人口与风险基底 — 图例</div>
+          <div class="panel-subtitle">成都市各区老年人口风险等级分布</div>
+        </div>
+        <div id="legendRisk" class="layer-legend"></div>
+        <div id="infoRisk" class="layer-info"></div>
+        <div class="back-link" id="btnBackFromRisk">← 返回统计面板</div>
+      </div>
+    </div>
+
+    <!-- ===== 下层面板 ===== -->
+    <div class="right-panel-section" id="lowerPanel">
+      <!-- 默认：医院数据概况 -->
+      <div id="lowerDefault">
+        <div class="panel-header">
+          <div class="panel-title">📋 医院数据概况</div>
+        </div>
+        <div id="infoItems"></div>
+        <div id="infoLegend"></div>
+      </div>
+
+      <!-- 区县详情 -->
+      <div id="lowerDistrict" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title" id="districtName">区县名</div>
+          <div class="panel-subtitle">人口与健康风险详情</div>
+        </div>
+        <div class="district-chart-box" id="districtChartBox"></div>
+        <div id="districtStats"></div>
+        <div class="back-link" id="btnBackToStats">← 返回统计面板</div>
+      </div>
+
+      <!-- 应急：替代医院推荐 -->
+      <div id="lowerEmergency" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">🏥 可替代医院推荐</div>
+        </div>
+        <div id="altHospList" style="flex:1;overflow-y:auto;"></div>
+      </div>
+
+      <!-- 场景模拟：已添加医院列表 -->
+      <div id="lowerScenario" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">📋 已添加模拟医院</div>
+        </div>
+        <div id="scHospList" style="flex:1;overflow-y:auto;"></div>
+        <div class="back-link" id="btnBackToStats2">← 返回统计面板</div>
+      </div>
+
+      <!-- 可达性分析缩略图 -->
+      <div id="lower2SFCA" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">📋 可达性数据概况</div>
+        </div>
+        <div id="thumb2SFCA"></div>
+      </div>
+
+      <!-- 缺口区域缩略图 -->
+      <div id="lowerGap" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">📋 缺口区域数据概况</div>
+        </div>
+        <div id="thumbGap"></div>
+      </div>
+
+      <!-- 覆盖分析缩略图 -->
+      <div id="lowerCoverage" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">📋 覆盖分析数据概况</div>
+        </div>
+        <div id="thumbCoverage"></div>
+      </div>
+
+      <!-- 差异分析缩略图 -->
+      <div id="lowerDisparity" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">📋 差异分析数据概况</div>
+        </div>
+        <div id="thumbDisparity"></div>
+      </div>
+
+      <!-- 人口与风险基底概览 -->
+      <div id="lowerRisk" style="display:none;">
+        <div class="panel-header">
+          <div class="panel-title">📋 老年人口风险概况</div>
+        </div>
+        <div id="thumbRisk"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 可达性图例 -->
+  <div class="legend-overlay" id="legendOverlay"></div>
+
+  <!-- 医院信息浮动面板 -->
+  <div class="floating-info-panel" id="floatPanel" style="display:none;">
+    <div class="fp-header">
+      <strong class="fp-name" id="fpName">--</strong>
+      <button class="fp-close" id="fpClose">×</button>
+    </div>
+    <table class="fp-table">
+      <tr id="fpRowType"><td>医院类型：</td><td id="fpType">--</td></tr>
+      <tr id="fpRowLevel"><td>医院等级：</td><td id="fpLevel">--</td></tr>
+      <tr id="fpRowGrade"><td>医院等次：</td><td id="fpGrade">--</td></tr>
+      <tr id="fpRowOrg"><td>主办单位：</td><td id="fpOrg">--</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ==================== 导出数据弹窗 ==================== -->
+<div class="export-overlay" id="exportOverlay" style="display:none;">
+  <div class="export-modal">
+    <div class="export-modal-header">
+      <span>📤 导出数据</span>
+      <button class="export-close" id="exportClose">×</button>
+    </div>
+    <div class="export-modal-body">
+      <p class="export-hint">请选择要导出的数据类型：</p>
+      <div class="export-option" data-export="scenario">
+        <div class="eo-icon">📋</div>
+        <div class="eo-info">
+          <div class="eo-title">场景模拟医院</div>
+          <div class="eo-desc">导出场景模拟中添加的医院信息（名称、类型、等级、坐标、半径、床位数）</div>
+        </div>
+        <span class="eo-badge">CSV</span>
+      </div>
+      <div class="export-option" data-export="drawings">
+        <div class="eo-icon">🎨</div>
+        <div class="eo-info">
+          <div class="eo-title">自定义绘制图案</div>
+          <div class="eo-desc">导出地图上自行绘制的点、多边形、圆形等标记</div>
+        </div>
+        <span class="eo-badge">GeoJSON</span>
+      </div>
+      <div class="export-option" data-export="all">
+        <div class="eo-icon">📦</div>
+        <div class="eo-info">
+          <div class="eo-title">全部数据</div>
+          <div class="eo-desc">包含自定义图案、场景医院、已保存场景的完整数据包</div>
+        </div>
+        <span class="eo-badge">JSON</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 下方内容区（医院详情 + 分析操作面板） ==================== -->
+<div id="content-below">
+  <!-- 搜索定位 -->
+  <div class="below-section">
+    <div class="below-card">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:14px;color:#fff;white-space:nowrap;font-weight:600;">🔍 选择医院</span>
+        <input type="text" id="hospSearchInput" placeholder="输入医院名称搜索..." autocomplete="off"
+          style="flex:1;padding:10px 12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;font-size:13px;outline:none;">
+        <div id="hospSearchResults" class="search-dropdown" style="position:absolute;top:100%;left:0;right:0;display:none;max-height:200px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 医院深度分析面板 -->
+  <div class="below-section" id="sec-analysis">
+    <div class="below-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <span style="font-size:15px;font-weight:700;color:#fff;">🔬 深度分析面板</span>
+        <span id="analysisHospital" style="font-size:12px;color:rgba(255,255,255,0.5);">请先选择一家医院</span>
+      </div>
+      <!-- 参数行 -->
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+        <span style="font-size:13px;color:rgba(255,255,255,0.65);">交通方式</span>
+        <select id="analysisMode" style="padding:8px 10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;font-size:13px;outline:none;">
+          <option value="driving">🚗 驾车</option><option value="walking">🚶 步行</option><option value="transit">🚌 公交</option></select>
+        <button class="ha-btn primary" id="btnRunAnalysis">🔍 开始分析</button>
+        <button class="ha-btn" id="btnClearAnalysis" style="background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.2);color:#f87171;">✕ 清除</button>
+      </div>
+      <!-- 结果四列 -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="analysis-card">
+          <div class="ac-title">🏥 医院概览</div>
+          <div id="analysisRoute" class="ac-body"><div class="ar-empty">--</div></div>
+        </div>
+        <div class="analysis-card">
+          <div class="ac-title">🎯 等时圈覆盖</div>
+          <div id="analysisIsochrone" class="ac-body"><div class="ar-empty">--</div></div>
+        </div>
+        <div class="analysis-card">
+          <div class="ac-title">👥 覆盖人口统计</div>
+          <div id="analysisPop" class="ac-body"><div class="ar-empty">--</div></div>
+        </div>
+        <div class="analysis-card">
+          <div class="ac-title">⚖️ 供需比 & 替代医院</div>
+          <div id="analysisSupply" class="ac-body"><div class="ar-empty">--</div></div>
+        </div>
+      </div>
+      <!-- 覆盖街道 & 替代医院列表 -->
+      <div style="display:flex;gap:14px;margin-top:14px;">
+        <div id="coveredStreets" style="flex:1;display:none;">
+          <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.6);margin-bottom:8px;">📋 服务覆盖街道 TOP10</div>
+          <div id="coveredStreetsList" style="max-height:180px;overflow-y:auto;"></div>
+        </div>
+        <div id="altHospitals" style="flex:1;display:none;">
+          <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.6);margin-bottom:8px;">🏥 周边替代医院（5km内）</div>
+          <div id="altHospitalsList" style="max-height:180px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 医院详情卡片列表 -->
+  <div id="hospitalCards"></div>
+
+  <!-- ========== 决策模块一：资源配置优化建议 ========== -->
+  <div class="below-section" id="sec-recommend">
+    <div class="below-card">
+      <div class="template-card-header">
+        <span class="template-card-icon">📈</span>
+        <div>
+          <div class="template-card-title">资源配置优化建议</div>
+          <div class="template-card-sub">基于可达性·供需比·老年人口自动生成决策建议</div>
+        </div>
+        <button class="ha-btn primary" id="btnGenRecommend" style="margin-left:auto;">🔄 生成建议</button>
+      </div>
+      <div style="display:flex;gap:16px;">
+        <div id="recommendChart" style="width:55%;height:320px;"></div>
+        <div id="recommendList" style="flex:1;max-height:320px;overflow-y:auto;font-size:12px;">
+          <div class="ar-empty">点击"生成建议"查看各区县资源配置优化方案</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 决策模块二：新建医院选址推荐 ========== -->
+  <div class="below-section" id="sec-siting">
+    <div class="below-card">
+      <div class="template-card-header">
+        <span class="template-card-icon">🏗️</span>
+        <div>
+          <div class="template-card-title">新建医院选址推荐</div>
+          <div class="template-card-sub">评估候选点位的覆盖增益与资源重叠度</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;">
+        <span style="font-size:13px;color:rgba(255,255,255,0.65);">候选点位</span>
+        <input type="text" id="siteLng" placeholder="经度" style="width:100px;padding:8px 10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;font-size:13px;outline:none;">
+        <input type="text" id="siteLat" placeholder="纬度" style="width:100px;padding:8px 10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;font-size:13px;outline:none;">
+        <input type="number" id="siteBeds" placeholder="床位数" value="300" style="width:80px;padding:8px 10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:8px;color:#fff;font-size:13px;outline:none;">
+        <button class="ha-btn" id="btnPickSite">📍 地图选点</button>
+        <button class="ha-btn accent" id="btnEvalSite">🔍 评估</button>
+        <button class="ha-btn" id="btnClearSite" style="background:rgba(239,68,68,0.12);border-color:rgba(239,68,68,0.2);color:#f87171;">🗑️ 清除点位</button>
+      </div>
+      <div style="display:flex;gap:16px;">
+        <div id="sitingChart" style="width:48%;height:260px;"></div>
+        <div id="sitingResult" style="flex:1;font-size:12px;">
+          <div class="ar-empty">在地图上选点或输入经纬度，点击"评估"查看选址分析</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 可达性排行榜 -->
+  <div class="below-section" id="sec-rankings" style="display:none;">
+    <div class="below-card">
+      <div class="template-card-header">
+        <span class="template-card-icon">🏆</span>
+        <div>
+          <div class="template-card-title">可达性排行榜</div>
+          <div class="template-card-sub">点击街道查看详细数据</div>
+        </div>
+      </div>
+      <div class="ranking-grid">
+        <div class="ranking-col">
+          <div class="ranking-col-title">🔴 低可达性 TOP10</div>
+          <div class="ranking-list" id="rankLowAI"></div>
+        </div>
+        <div class="ranking-col">
+          <div class="ranking-col-title">🟠 高缺口 TOP10</div>
+          <div class="ranking-list" id="rankHighGap"></div>
+        </div>
+        <div class="ranking-col">
+          <div class="ranking-col-title">🟡 覆盖不足 TOP10</div>
+          <div class="ranking-list" id="rankLowCov"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 街道详情弹窗 ==================== -->
+<div class="detail-overlay" id="detailOverlay" style="display:none;">
+  <div class="detail-modal">
+    <div class="detail-header">
+      <span class="detail-title" id="detailName">--</span>
+      <button class="detail-close" id="detailClose">×</button>
+    </div>
+    <div class="detail-body">
+      <div class="detail-grid">
+        <div class="dg-item"><span class="dg-label">所属区县</span><span class="dg-val" id="dtDistrict">--</span></div>
+        <div class="dg-item"><span class="dg-label">常驻人口</span><span class="dg-val" id="dtPop">--</span></div>
+        <div class="dg-item"><span class="dg-label">老年人口</span><span class="dg-val" id="dtElderly">--</span></div>
+        <div class="dg-item"><span class="dg-label">床位数</span><span class="dg-val" id="dtBeds">--</span></div>
+        <div class="dg-item"><span class="dg-label">医生数</span><span class="dg-val" id="dtDoctors">--</span></div>
+        <div class="dg-item"><span class="dg-label">千人床位数</span><span class="dg-val" id="dtBedsPerK">--</span></div>
+        <div class="dg-item"><span class="dg-label">可达性指数</span><span class="dg-val highlight" id="dtAI">--</span></div>
+        <div class="dg-item"><span class="dg-label">缺口等级</span><span class="dg-val" id="dtGap">--</span></div>
+        <div class="dg-item"><span class="dg-label">覆盖率</span><span class="dg-val" id="dtCov">--</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 登录模态框 ==================== -->
+<div class="login-modal-overlay" id="loginModal">
+  <div class="login-modal-bg" id="loginModalBg">
+    <div class="login-particles" id="loginParticles"></div>
+  </div>
+  <div class="login-modal-card">
+    <div class="login-modal-header">
+      <div class="login-logo">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h2>成都市医疗资源决策系统</h2>
+      <p>Medical Resource Decision System</p>
+    </div>
+    <div class="login-modal-tabs">
+      <div class="login-modal-tab active" data-tab="login">登 录</div>
+      <div class="login-modal-tab" data-tab="register">注 册</div>
+    </div>
+    <div class="login-modal-form">
+      <div class="login-field">
+        <label>👤 账 号</label>
+        <input type="text" id="loginUsername" placeholder="请输入账号" autocomplete="username">
+      </div>
+      <div class="login-field">
+        <label>🔓 密 码</label>
+        <input type="password" id="loginPassword" placeholder="请输入密码" autocomplete="current-password">
+      </div>
+      <div class="login-field" id="fieldConfirmPassword" style="display:none;">
+        <label>🔒 确认密码</label>
+        <input type="password" id="loginConfirmPassword" placeholder="请再次输入密码">
+      </div>
+      <button class="login-submit-btn" id="btnLoginSubmit">
+        <span id="btnLoginText">登 录</span>
+      </button>
+      <button class="login-close-btn" id="btnLoginClose">取 消</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 核心脚本 ==================== -->
+<script src="assets/js/map-app.js"></script>
+</body>
+</html>
